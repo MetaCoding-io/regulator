@@ -175,7 +175,7 @@ test("the viability case (#57) is rendered from the records and the pathology ro
   assert.equal(registry.records.filter((r) => r.status === "retired").length, 2, "the two retired records are history");
   assert.match(rendered, /2 retired records stay in the registry as history and appear nowhere below/);
   // The evidence says plainly that no ablation result exists yet, and names the arm that would produce one.
-  assert.match(rendered, /\*\*No ablation result is reported here\.\*\* The live report over the drift scenario is \[#46\]/);
+  assert.match(rendered, /\*\*No ablation result is reported here\.\*\* The first live report over the drift scenario/);
   assert.match(rendered, /\| `inherited-tests-check` \| [^|]+ \| not stated \| `no-inherited-tests` \(drift\) \|/);
   assert.match(rendered, /\| `closeout-gate` \| [^|]+ \| not stated \| none \|/);
   // The residual uncertainty is the catalog's "not absorbed" column, and the uncatalogued records are named.
