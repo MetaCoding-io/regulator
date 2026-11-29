@@ -28,6 +28,7 @@ import type { Exec } from "@metacoding.io/regulator";
 import { POLICY_PATH } from "@metacoding.io/regulator";
 import { leaseStoreFor } from "@metacoding.io/regulator";
 import { baseRoot } from "@metacoding.io/regulator";
+import { resolveDefinitionPolicyPath } from "./definition.js";
 
 export const EVIDENCE_TOOLS = new Set(["run_tests", "run_checks"]);
 
@@ -62,6 +63,7 @@ export function createBudgetExtension(options: BudgetExtensionOptions = {}): (pi
   const summarize = options.summarize ?? modelSummarizer;
 
   return (pi) => {
+    const loadedDefRoot = process.env.REGULATOR_DEFINITION || "";
     const exec: Exec = async (command, args, execOptions) => {
       const result = await pi.exec(command, args, execOptions?.cwd ? { cwd: execOptions.cwd } : {});
       return { stdout: result.stdout, stderr: result.stderr, code: result.code };
@@ -83,8 +85,7 @@ export function createBudgetExtension(options: BudgetExtensionOptions = {}): (pi
     pi.on("session_start", async (_event, ctx) => {
       meter = undefined;
       contract = undefined;
-      const policyFlag = pi.getFlag("policy");
-      const policyPath = (typeof policyFlag === "string" && policyFlag) || process.env.REGULATOR_POLICY || POLICY_PATH;
+      const policyPath = await resolveDefinitionPolicyPath(pi, exec, ctx.cwd, { flagName: "policy", envVar: "REGULATOR_POLICY", file: "default.json", fallback: POLICY_PATH, ...(loadedDefRoot ? { loaded: loadedDefRoot } : {}) });
       try {
         const value: unknown = JSON.parse(await readFile(policyPath, "utf8"));
         assertValid(PolicyDefinitionSchema, value, "policy");

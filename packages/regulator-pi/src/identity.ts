@@ -41,6 +41,7 @@ import { randomUUID } from "node:crypto";
 import type { Exec } from "@metacoding.io/regulator";
 import { IDENTITY_RELATIVE_DIR, POLICY_PATH, leaseStoreFor } from "@metacoding.io/regulator";
 import { baseRoot, headRevision } from "@metacoding.io/regulator";
+import { resolveDefinitionPolicyPath } from "./definition.js";
 
 export const IDENTITY_SECTION_TAG = "regulator_identity";
 export const MEMORY_SECTION_TAG = "regulator_memory";
@@ -67,6 +68,7 @@ export function createIdentityExtension(options: IdentityExtensionOptions = {}):
   const now = options.now ?? Date.now;
 
   return (pi) => {
+    const loadedDefRoot = process.env.REGULATOR_DEFINITION || "";
     const exec: Exec = async (command, args, execOptions) => {
       const result = await pi.exec(command, args, execOptions?.cwd ? { cwd: execOptions.cwd } : {});
       return { stdout: result.stdout, stderr: result.stderr, code: result.code };
@@ -94,8 +96,12 @@ export function createIdentityExtension(options: IdentityExtensionOptions = {}):
       canaryPolicy = undefined;
       canary = undefined;
       try {
-        const policyFlag = pi.getFlag("policy");
-        const policyPath = (typeof policyFlag === "string" && policyFlag) || process.env.REGULATOR_POLICY || POLICY_PATH;
+        base = await baseRoot(exec, ctx.cwd);
+      } catch {
+        base = "";
+      }
+      try {
+        const policyPath = await resolveDefinitionPolicyPath(pi, exec, ctx.cwd, { flagName: "policy", envVar: "REGULATOR_POLICY", file: "default.json", fallback: POLICY_PATH, ...(loadedDefRoot ? { loaded: loadedDefRoot } : {}), base });
         const value: unknown = JSON.parse(await readFile(policyPath, "utf8"));
         if (isPolicyDefinition(value)) {
           maxChars = identityMaxChars(value);
@@ -103,11 +109,6 @@ export function createIdentityExtension(options: IdentityExtensionOptions = {}):
         }
       } catch { /* no policy readable here: the default limit applies, and the budget extension says so about the policy */ }
       if (options.canary !== undefined) canaryPolicy = options.canary ?? undefined;
-      try {
-        base = await baseRoot(exec, ctx.cwd);
-      } catch {
-        base = "";
-      }
       // The identity is read from the working tree the unit sees: it is protected there, and the closeout check
       // compares it with the base, so what is rendered is what is committed or a finding.
       identity = await readIdentity(path.join(ctx.cwd, IDENTITY_RELATIVE_DIR));

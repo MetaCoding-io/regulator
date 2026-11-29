@@ -24,11 +24,13 @@
  * Load with the other checkpoints; it registers nothing for a definition
  * that declares no tool.
  */
+import path from "node:path";
 import type { ExtensionAPI, ToolDefinition } from "@earendil-works/pi-coding-agent";
 import type { TSchema } from "typebox";
 import { ExecutionStore, consentDerivedFrom } from "@metacoding.io/regulator-core";
 import type { DeclaredToolOf, Exec } from "@metacoding.io/regulator";
 import { DECLARED_TOOL_TIMEOUT_MS, LAB_ROOT, baseRoot, leaseStoreFor, loadDeclaredToolsSync, realExec, runDeclaredTool } from "@metacoding.io/regulator";
+import { resolveDefinitionRoot } from "./definition.js";
 
 export const DECLARED_TOOL_ENTRY_TYPE = "regulator:declared-tool";
 
@@ -50,8 +52,6 @@ export function describeDeclaredTool(tool: DeclaredToolOf["tool"]): string {
 
 export function createDeclaredToolsExtension(options: DeclaredToolsExtensionOptions = {}): (pi: ExtensionAPI) => void {
   const now = options.now ?? Date.now;
-  const root = options.definitionRoot ?? LAB_ROOT;
-  const declared = options.tools ?? loadDeclaredToolsSync(root);
   const timeoutMs = options.timeoutMs ?? DECLARED_TOOL_TIMEOUT_MS;
 
   return (pi) => {
@@ -59,25 +59,16 @@ export function createDeclaredToolsExtension(options: DeclaredToolsExtensionOpti
       const result = await pi.exec(command, args, execOptions?.cwd ? { cwd: execOptions.cwd } : {});
       return { stdout: result.stdout, stderr: result.stderr, code: result.code };
     };
+    const loadedDefRoot = process.env.REGULATOR_DEFINITION || "";
+    let root = options.definitionRoot ?? (loadedDefRoot || LAB_ROOT);
+    let declared = options.tools ?? loadDeclaredToolsSync(root);
+    const registered = new Set<string>();
     let unitId = "";
     let attempt = 1;
 
-    pi.on("session_start", async (_event, ctx) => {
-      unitId = "";
-      attempt = 1;
-      try {
-        const base = await baseRoot(exec, ctx.cwd);
-        for (const lease of await leaseStoreFor(base, now).list()) {
-          if (lease.resource === ctx.cwd) unitId = lease.unitId;
-        }
-        attempt = unitId ? ((await new ExecutionStore(base, now).getUnit(unitId))?.attempts ?? 0) + 1 : 1;
-      } catch {
-        unitId = "";
-      }
-      ctx.ui.setStatus("declared-tools", declared.length ? `declared tools: ${declared.map((d) => `${d.tool.name} (${d.workload}${consentDerivedFrom(d.tool.effect) ? ", consent derived" : ""})`).join(", ")}` : "declared tools: none");
-    });
-
-    for (const { tool, workload } of declared) {
+    const registerDeclared = ({ tool, workload }: DeclaredToolOf): void => {
+      if (registered.has(tool.name)) return;
+      registered.add(tool.name);
       const definition: ToolDefinition<TSchema, { tool: string; workload: string; program: { file: string; sha256: string; exit: number }; written: string[]; evidence: unknown[] }> = {
         name: tool.name,
         label: tool.name,
@@ -98,7 +89,34 @@ export function createDeclaredToolsExtension(options: DeclaredToolsExtensionOpti
         },
       };
       pi.registerTool(definition);
-    }
+    };
+
+    for (const entry of declared) registerDeclared(entry);
+
+    pi.on("session_start", async (_event, ctx) => {
+      unitId = "";
+      attempt = 1;
+      let base = "";
+      try {
+        base = await baseRoot(exec, ctx.cwd);
+        for (const lease of await leaseStoreFor(base, now).list()) {
+          if (lease.resource === ctx.cwd) unitId = lease.unitId;
+        }
+        attempt = unitId ? ((await new ExecutionStore(base, now).getUnit(unitId))?.attempts ?? 0) + 1 : 1;
+      } catch {
+        unitId = "";
+        base = "";
+      }
+      const nextRoot = await resolveDefinitionRoot(pi, exec, ctx.cwd, { ...(options.definitionRoot ? { explicit: options.definitionRoot } : {}), ...(loadedDefRoot ? { loaded: loadedDefRoot } : {}), base });
+      if (path.resolve(nextRoot) !== path.resolve(root)) {
+        root = nextRoot;
+        if (!options.tools) {
+          declared = loadDeclaredToolsSync(nextRoot);
+          for (const entry of declared) registerDeclared(entry);
+        }
+      }
+      ctx.ui.setStatus("declared-tools", declared.length ? `declared tools: ${declared.map((d) => `${d.tool.name} (${d.workload}${consentDerivedFrom(d.tool.effect) ? ", consent derived" : ""})`).join(", ")}` : "declared tools: none");
+    });
   };
 }
 

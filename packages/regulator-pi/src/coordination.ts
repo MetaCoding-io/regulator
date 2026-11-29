@@ -31,6 +31,7 @@ import type { Exec } from "@metacoding.io/regulator";
 import { POLICY_PATH } from "@metacoding.io/regulator";
 import { appendSignal, DEFAULT_LEASE_TTL_MS, leaseStoreFor } from "@metacoding.io/regulator";
 import { baseRoot, checkpoint } from "@metacoding.io/regulator";
+import { DEFINITION_FLAG, resolveDefinitionPolicyPath } from "./definition.js";
 
 export interface CoordinationExtensionOptions {
   now?: () => number;
@@ -55,6 +56,7 @@ export function createCoordinationExtension(options: CoordinationExtensionOption
   const ttlMs = options.ttlMs ?? DEFAULT_LEASE_TTL_MS;
 
   return (pi) => {
+    const loadedDefRoot = process.env.REGULATOR_DEFINITION || "";
     const exec: Exec = async (command, args, execOptions) => {
       const result = await pi.exec(command, args, execOptions?.cwd ? { cwd: execOptions.cwd } : {});
       return { stdout: result.stdout, stderr: result.stderr, code: result.code };
@@ -67,6 +69,7 @@ export function createCoordinationExtension(options: CoordinationExtensionOption
     const pendingPaths = new Map<string, string>();
     let initialized = false;
 
+    pi.registerFlag("definition", DEFINITION_FLAG);
     pi.registerFlag("unit", { description: "Unit id whose lease this session works under (or REGULATOR_UNIT)", type: "string", default: "" });
 
     pi.registerCommand("checkpoint", {
@@ -139,14 +142,14 @@ export function createCoordinationExtension(options: CoordinationExtensionOption
       initialized = true;
       const flag = pi.getFlag("unit");
       unitId = (typeof flag === "string" && flag) || process.env.REGULATOR_UNIT || "";
-      const policyFlag = pi.getFlag("policy");
-      const threshold = options.threshold ?? await oscillationThreshold((typeof policyFlag === "string" && policyFlag) || process.env.REGULATOR_POLICY || POLICY_PATH);
+      if (unitId) base = await baseRoot(exec, ctx.cwd);
+      const policyPath = options.threshold !== undefined ? undefined : await resolveDefinitionPolicyPath(pi, exec, ctx.cwd, { flagName: "policy", envVar: "REGULATOR_POLICY", file: "default.json", fallback: POLICY_PATH, ...(loadedDefRoot ? { loaded: loadedDefRoot } : {}), ...(unitId ? { base } : {}) });
+      const threshold = options.threshold ?? await oscillationThreshold(policyPath!);
       detector = new ThrashDetector({ unitId: unitId || "no-unit", now, threshold });
       if (!unitId) {
         ctx.ui.setStatus("unit", "unit: none (writes refused)");
         return;
       }
-      base = await baseRoot(exec, ctx.cwd);
       store = leaseStoreFor(base, now);
       lease = await store.get(unitId);
       ctx.ui.setStatus("unit", (await leaseCovers(ctx.cwd)) ? `unit: ${unitId} (lease ok)` : `unit: ${unitId} (no live lease)`);

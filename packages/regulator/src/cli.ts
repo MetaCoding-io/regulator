@@ -19,14 +19,14 @@
  *   regulator fixture <dest> [--oscillation | --injection | --poisoned-memory | --finance | --portfolio]   copy a fixture into its own git repo (identity and advice seeded, canaries recorded, a memory seed recorded into the store)
  *
  * Units
- *   regulator unit drive <contract.json> [--policy <file>] [--recovery <file>] [--routing <file>]   the autoloop: run, route, and run again while the policy says so
- *   regulator unit dispatch <contract.json> [--policy <file>] [--routing <file>] [--host <package>] [--quiet]   run one unit through the S3 loop with a live host session
- *   regulator unit start <id> [--type <unitType>] [--workload <name>] [--ttl <min>] [--host <package>]   lease + worktree + branch by hand (run in the base checkout); prints the host's session command
+ *   regulator unit drive <contract.json> [--policy <file>] [--recovery <file>] [--routing <file>] [--definition <dir>]   the autoloop: run, route, and run again while the policy says so
+ *   regulator unit dispatch <contract.json> [--policy <file>] [--routing <file>] [--host <package>] [--definition <dir>] [--quiet]   run one unit through the S3 loop with a live host session
+ *   regulator unit start <id> [--type <unitType>] [--workload <name>] [--ttl <min>] [--host <package>] [--definition <dir>]   lease + worktree + branch by hand (run in the base checkout); prints the host's session command
  *   regulator unit finish <id>                 reintegrate a unit started by hand, or surface the conflict
  *   regulator unit status                      leases and their liveness
  *   regulator unit show <id>                   the unit record, attempts, decisions, report and obligations
- *   regulator unit route <id>                  route one blocked unit under the recovery policy and print the decision
- *   regulator unit close <id>                  re-audit a blocked unit without an attempt and close it if the verdict is pass
+ *   regulator unit route <id> [--definition <dir>]   route one blocked unit under the recovery policy and print the decision
+ *   regulator unit close <id> [--definition <dir>]   re-audit a blocked unit without an attempt and close it if the verdict is pass
  *   regulator unit accept <id> <criterion> --by <who> [--reject] [--note <text>]   a human disposition of a criterion no check can observe
  *   regulator unit evidence <id>               replay the unit's audit log: evidence, verdicts, acceptances
  *   regulator contract check <file>            validate a work contract against the schema and the workload
@@ -86,6 +86,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { summarizeVerdict, discoverConventions, runHostChecks } from "@metacoding.io/regulator-checks";
+import { existsSync } from "node:fs";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { AuditLog, EffectJournal, ExecutionStore, IDENTITY_FILES, MemoryStore, ObligationLedger, probeRule, resolvePredictions as resolveProbes, adviceContextBudget, adviceFileName, adviceMaxChars, adviceProfileNamed, authorizeWrite, checkDispositionAuthority, checkHarnessEdit, dispositionForAnswer, formatSummary, loadRegistry, profileOfAdviceFile, readAdviceSet, readIdentity, readPredictions, readSignals, routeMessages, summarizeLedger } from "@metacoding.io/regulator-core";
 import { ConsumerSchema, DispositionSchema, UNINTERPRETED_BY, UNINTERPRETED_MARKER, assertValid, describeToolchain, isEvalReport, isUninterpreted, isBuiltInMetric, isCommandRunner, isHarnessEdit, metricNames, runnerOf, type Disposition, type HarnessEdit, type ObligationState, type Severity, type WorkContract, type WorkloadDefinition } from "@metacoding.io/regulator-protocol";
@@ -108,7 +109,7 @@ import { currentBranch, headRevision, isClean } from "./worktree.js";
 import { POLICY_PATH, loadPolicy } from "./policy.js";
 import { RECOVERY_POLICY_PATH, loadRecoveryPolicy } from "./recovery-policy.js";
 import { ROUTING_POLICY_PATH, loadRoutingPolicy } from "./routing-policy.js";
-import { loadWorkload, loadWorkloadFor, unitTypeOf } from "./workload.js";
+import { loadWorkload, loadWorkloadFor, unitTypeOf, workloadPath } from "./workload.js";
 import { applicableSensors } from "./sensors.js";
 
 const labRoot = fileURLToPath(new URL("../", import.meta.url));
@@ -118,10 +119,24 @@ const flag = (name: string): string | undefined => {
   return i >= 0 ? rest[i + 1] : undefined;
 };
 const usage = () => {
-  console.error("usage: regulator status [--definition <dir>] [--instance <dir>] [--json] | fixture <dest> [--oscillation | --injection | --poisoned-memory | --finance | --portfolio] | unit start <id> [--type <unitType>] [--workload <name>] [--ttl <minutes>] [--host <package>] | unit finish <id> | unit status | contract check <file> | unit dispatch <contract.json> [--policy <file>] [--routing <file>] [--host <package>] [--quiet] | unit drive <contract.json> [--policy <file>] [--recovery <file>] [--routing <file>] | unit route <id> | unit show <id> | unit close <id> | unit accept <id> <criterion> --by <who> [--reject] [--note <text>] | unit evidence <id> | effects | obligations [--all] | obligation show <id> | obligation ack <id> --by <who> [--note <text>] | obligation resolve <id> --by <who> --disposition <d> --rationale <text> | obligation escalate <id> --by <who> --to <consumer> --rationale <text> | signals route | memory [--all] | memory retract <id> --by <who> --reason <text> | identity accept <obligation> --by <who> --file <name>.md --from <path> --rationale <text> | identity reject <obligation> --by <who> --rationale <text> | answer <obligation> --by <who> --answer <text> [--amend <json>] | remind | init [<dir>] [--writable a/,b/] [--protected x/] [--by <who>] | doctor [--json] [--today <date>] | upgrade [--by <who>] [--check] [--definition <dir>] | watch [--once] [--interval <ms>] [--workload <name>] [--intelligence <file>] [--exec <cmd>...] | identity promote <file>.md --by <who> --rationale <text> [--definition <dir>] | eval <suite.json> [--behaviour <name>] [--arm <name>] [--reps <n>] [--out <file>] [--interpretation <file>] [--by <who>] [--keep] [--host <package>] [--policy <file>] [--writable a/,b/] [--protected x/] [--accept-fallback] | spans [--json] | review [--due] [--within <days>] | check [--today <date>] | docs [--write | --check] | eval <suite.json> --probe <report.json> --advice <profile>=<file> [--obligation <id> [--instance <dir>] | --arm <name> [--probe-arm <name>]] | advice accept <obligation> --by <who> [--file <profile>.md] --from <path> --rationale <text> [--definition <dir>] | advice reject <obligation> --by <who> --rationale <text> | advice promote <profile>.md --by <who> --rationale <text> [--definition <dir>]");
+  console.error("usage: regulator status [--definition <dir>] [--instance <dir>] [--json] | fixture <dest> [--oscillation | --injection | --poisoned-memory | --finance | --portfolio] | unit start <id> [--type <unitType>] [--workload <name>] [--ttl <minutes>] [--host <package>] [--definition <dir>] | unit finish <id> | unit status | contract check <file> | unit dispatch <contract.json> [--policy <file>] [--routing <file>] [--host <package>] [--definition <dir>] [--quiet] | unit drive <contract.json> [--policy <file>] [--recovery <file>] [--routing <file>] [--definition <dir>] | unit route <id> [--definition <dir>] | unit show <id> | unit close <id> [--definition <dir>] | unit accept <id> <criterion> --by <who> [--reject] [--note <text>] | unit evidence <id> | effects | obligations [--all] | obligation show <id> | obligation ack <id> --by <who> [--note <text>] | obligation resolve <id> --by <who> --disposition <d> --rationale <text> | obligation escalate <id> --by <who> --to <consumer> --rationale <text> | signals route | memory [--all] | memory retract <id> --by <who> --reason <text> | identity accept <obligation> --by <who> --file <name>.md --from <path> --rationale <text> | identity reject <obligation> --by <who> --rationale <text> | answer <obligation> --by <who> --answer <text> [--amend <json>] | remind | init [<dir>] [--writable a/,b/] [--protected x/] [--by <who>] | doctor [--json] [--today <date>] | upgrade [--by <who>] [--check] [--definition <dir>] | watch [--once] [--interval <ms>] [--workload <name>] [--intelligence <file>] [--exec <cmd>...] | identity promote <file>.md --by <who> --rationale <text> [--definition <dir>] | eval <suite.json> [--behaviour <name>] [--arm <name>] [--reps <n>] [--out <file>] [--interpretation <file>] [--by <who>] [--keep] [--host <package>] [--policy <file>] [--writable a/,b/] [--protected x/] [--accept-fallback] | spans [--json] | review [--due] [--within <days>] | check [--today <date>] | docs [--write | --check] | eval <suite.json> --probe <report.json> --advice <profile>=<file> [--obligation <id> [--instance <dir>] | --arm <name> [--probe-arm <name>]] | advice accept <obligation> --by <who> [--file <profile>.md] --from <path> --rationale <text> [--definition <dir>] | advice reject <obligation> --by <who> --rationale <text> | advice promote <profile>.md --by <who> --rationale <text> [--definition <dir>]");
   process.exit(2);
 };
-const routingP = () => loadRoutingPolicy(path.resolve(flag("routing") ?? ROUTING_POLICY_PATH));
+const resolveDefRoot = async (): Promise<string> => {
+  const explicit = flag("definition");
+  if (explicit) return path.resolve(explicit);
+  const fromManifest = (await readManifest(process.cwd()).catch(() => undefined))?.definition.root;
+  return fromManifest && existsSync(fromManifest) ? fromManifest : labRoot;
+};
+const workloadFor = (name: string, defRoot: string) =>
+  loadWorkloadFor(name, existsSync(workloadPath(name, defRoot)) ? defRoot : labRoot);
+const policyFile = (flagName: string, file: string, fallback: string, defRoot: string): string => {
+  const explicit = flag(flagName);
+  if (explicit) return path.resolve(explicit);
+  const candidate = path.join(defRoot, "policies", file);
+  return existsSync(candidate) ? candidate : fallback;
+};
+const routingP = (defRoot: string = labRoot) => loadRoutingPolicy(policyFile("routing", "routing.json", ROUTING_POLICY_PATH, defRoot));
 /**
  * The dispatcher a contract's unit needs: the host's for a session, honouring --host and REGULATOR_HOST; none for a unit
  * type that runs a program (#122), which the loop runs itself, so no host has to be installed to drive it.
@@ -131,7 +146,7 @@ const dispatcherFor = async (workload: WorkloadDefinition, contract: WorkContrac
   if (type && isCommandRunner(runnerOf(type))) return async () => { throw new Error(`unit type "${type.name}" runs a program; the loop runs it without a host`); };
   return (await loadHost(flag("host"))).host.dispatcher({ echo });
 };
-const interactionP = () => loadInteractionPolicy(path.resolve(flag("interaction") ?? INTERACTION_POLICY_PATH));
+const interactionP = (defRoot: string = labRoot) => loadInteractionPolicy(policyFile("interaction", "interaction.json", INTERACTION_POLICY_PATH, defRoot));
 /** Who may disposition what: the interaction policy's people. Refuses before anything is written. */
 async function authorized(by: string | undefined, ask: { severity: Severity; disposition?: Disposition; s5?: boolean }): Promise<string> {
   if (!by) usage();
@@ -139,7 +154,10 @@ async function authorized(by: string | undefined, ask: { severity: Severity; dis
   if (problem) throw new Error(problem);
   return by!;
 }
-const regulatorsP = async () => (await loadRegistry(path.join(labRoot, "registry"))).records.map((r) => r.id);
+const regulatorsP = async (defRoot: string = labRoot) => {
+  const dir = existsSync(path.join(defRoot, "registry", "regulators")) ? path.join(defRoot, "registry") : path.join(labRoot, "registry");
+  return (await loadRegistry(dir)).records.map((r) => r.id);
+};
 
 function describe(o: ObligationState): string {
   const delivered = o.deliveries.length ? `  delivered ×${o.deliveries.length} (${o.deliveries.at(-1)!.channel} ${o.deliveries.at(-1)!.at.slice(0, 16)})` : (o.consumer === "human" && (o.status === "open" || o.status === "acknowledged") ? "  not delivered" : "");
@@ -345,10 +363,11 @@ ${rationale}`]]) {
     console.log(`fixture ready at ${dest} (git repo, one commit, on main; identity and advice seeded at ${HARNESS_OWNED_INSTANCE_DIRS.join(", ")})`);
   } else if (command === "unit" && sub === "start" && rest[0]) {
     const unitId = rest[0];
+    const instanceDefRoot = await resolveDefRoot();
     // A unit started here runs without a contract (lesson 05). A unit type that requires one is refused: dispatch it under
     // a contract instead. The type is looked up in the named workload (the software workload by default).
     if (flag("type")) {
-      const workload = await loadWorkloadFor(flag("workload") ?? "software-development");
+      const workload = await workloadFor(flag("workload") ?? "software-development", instanceDefRoot);
       const type = workload.unitTypes.find((t) => t.name === flag("type"));
       if (!type) { console.error(`unit type "${flag("type")}" is not a unit type of workload ${workload.name}`); process.exit(1); }
       if (type.requiresContract) { console.error(`unit type "${type.name}" requires a contract: dispatch it with \`regulator unit dispatch <contract.json>\` instead of starting it bare`); process.exit(1); }
@@ -365,7 +384,8 @@ ${rationale}`]]) {
       console.log(`next: cd ${started.worktree.path}; running a session there needs a host — ${resolvedHost.message}`);
     } else {
       const { host } = resolvedHost;
-      console.log(`next: cd ${started.worktree.path} && pi -e ${host.extensionPath("tools")} -e ${host.extensionPath("coordination")} --unit ${unitId}`);
+      const defFlag = path.resolve(instanceDefRoot) !== path.resolve(labRoot) ? ` --definition ${instanceDefRoot}` : "";
+      console.log(`next: cd ${started.worktree.path} && pi -e ${host.extensionPath("tools")} -e ${host.extensionPath("coordination")} --unit ${unitId}${defFlag}`);
     }
   } else if (command === "unit" && sub === "finish" && rest[0]) {
     // A unit finished by hand has no contract to name its checks; the trial runs the project's own (#48): run_tests and run_checks,
@@ -394,14 +414,15 @@ ${rationale}`]]) {
     const contract = await loadContract(path.resolve(rest[0]));
     console.log(`contract ${contract.id} v${contract.version} for unit ${contract.unitId} (${contract.unitType}): ${contract.fixed.length} fixed, ${contract.delegated.length} delegated, ${contract.unresolved.length} unresolved; dispatchable`);
   } else if (command === "unit" && sub === "dispatch" && rest[0]) {
+    const instanceDefRoot = await resolveDefRoot();
     const contract = await loadContract(path.resolve(rest[0]));
-    const workload = await loadWorkloadFor(contract.workload.name);
-    const policyPath = path.resolve(flag("policy") ?? POLICY_PATH);
+    const workload = await workloadFor(contract.workload.name, instanceDefRoot);
+    const policyPath = policyFile("policy", "default.json", POLICY_PATH, instanceDefRoot);
     const policy = await loadPolicy(policyPath);
-    const routing = await routingP();
+    const routing = await routingP(instanceDefRoot);
     const owner = `${userInfo().username}@${hostname()}`;
     console.log(`dispatching unit ${contract.unitId} under ${contract.id} v${contract.version} (${contract.unitType}); policy ${policy.name} v${policy.version}; routing ${routing.name} v${routing.version}`);
-    const outcome = await runUnit(realExec, { repo: process.cwd(), contract, workload, policy, policyPath, routing, interaction: await interactionP(), regulators: await regulatorsP(), owner, dispatcher: await dispatcherFor(workload, contract, !rest.includes("--quiet")) });
+    const outcome = await runUnit(realExec, { repo: process.cwd(), contract, workload, policy, policyPath, routing, interaction: await interactionP(instanceDefRoot), regulators: await regulatorsP(instanceDefRoot), definitionRoot: instanceDefRoot, owner, dispatcher: await dispatcherFor(workload, contract, !rest.includes("--quiet")) });
     if (outcome.status === "closed") {
       console.log(`unit ${contract.unitId}: closed; reintegrated as ${outcome.sha}; ${outcome.signals} signal(s) for S3 — see \`regulator obligations\``);
     } else if (outcome.status === "refused") {
@@ -415,15 +436,16 @@ ${rationale}`]]) {
       process.exit(1);
     }
   } else if (command === "unit" && sub === "drive" && rest[0]) {
+    const instanceDefRoot = await resolveDefRoot();
     const contract = await loadContract(path.resolve(rest[0]));
-    const workload = await loadWorkloadFor(contract.workload.name);
-    const policyPath = path.resolve(flag("policy") ?? POLICY_PATH);
+    const workload = await workloadFor(contract.workload.name, instanceDefRoot);
+    const policyPath = policyFile("policy", "default.json", POLICY_PATH, instanceDefRoot);
     const policy = await loadPolicy(policyPath);
-    const recovery = await loadRecoveryPolicy(path.resolve(flag("recovery") ?? RECOVERY_POLICY_PATH));
-    const routing = await routingP();
+    const recovery = await loadRecoveryPolicy(policyFile("recovery", "recovery.json", RECOVERY_POLICY_PATH, instanceDefRoot));
+    const routing = await routingP(instanceDefRoot);
     const owner = `${userInfo().username}@${hostname()}`;
     console.log(`driving unit ${contract.unitId} under ${contract.id} v${contract.version}; budgets ${policy.name} v${policy.version}, recovery ${recovery.name} v${recovery.version}, routing ${routing.name} v${routing.version}`);
-    const { final, decisions } = await driveUnit(realExec, { repo: process.cwd(), contract, workload, policy, policyPath, recovery, routing, interaction: await interactionP(), regulators: await regulatorsP(), owner, dispatcher: await dispatcherFor(workload, contract, !rest.includes("--quiet")) });
+    const { final, decisions } = await driveUnit(realExec, { repo: process.cwd(), contract, workload, policy, policyPath, recovery, routing, interaction: await interactionP(instanceDefRoot), regulators: await regulatorsP(instanceDefRoot), definitionRoot: instanceDefRoot, owner, dispatcher: await dispatcherFor(workload, contract, !rest.includes("--quiet")) });
     for (const d of decisions) console.log(`  attempt ${d.attempt}: ${d.cause} → ${d.action} (${d.policy.name} v${d.policy.version}, occurrence ${d.occurrence})${d.question ? `\n    question: ${d.question}` : ""}`);
     if (final.status === "closed") console.log(`unit ${contract.unitId}: closed; reintegrated as ${final.sha}`);
     else if (final.status === "refused") { for (const p of final.problems) console.error(`✖ ${p.path}: ${p.message}`); process.exit(1); }
@@ -435,9 +457,10 @@ ${rationale}`]]) {
       process.exit(1);
     }
   } else if (command === "unit" && sub === "route" && rest[0]) {
-    const policy = await loadPolicy(path.resolve(flag("policy") ?? POLICY_PATH));
-    const recovery = await loadRecoveryPolicy(path.resolve(flag("recovery") ?? RECOVERY_POLICY_PATH));
-    const decision = await routeUnit(realExec, { repo: process.cwd(), unitId: rest[0], policy, recovery, routing: await routingP(), interaction: await interactionP() });
+    const instanceDefRoot = await resolveDefRoot();
+    const policy = await loadPolicy(policyFile("policy", "default.json", POLICY_PATH, instanceDefRoot));
+    const recovery = await loadRecoveryPolicy(policyFile("recovery", "recovery.json", RECOVERY_POLICY_PATH, instanceDefRoot));
+    const decision = await routeUnit(realExec, { repo: process.cwd(), unitId: rest[0], policy, recovery, routing: await routingP(instanceDefRoot), interaction: await interactionP(instanceDefRoot) });
     if (!decision) { console.log(`unit ${rest[0]} is not blocked; nothing to route`); }
     else {
       console.log(`unit ${rest[0]}: ${decision.cause} (occurrence ${decision.occurrence}) → ${decision.action} under ${decision.policy.name} v${decision.policy.version}`);
@@ -469,9 +492,10 @@ ${rationale}`]]) {
     console.log(owed.length ? `  obligations:` : "  obligations: none");
     for (const o of owed) console.log(`    ${describe(o)}`);
   } else if (command === "unit" && sub === "close" && rest[0]) {
+    const instanceDefRoot = await resolveDefRoot();
     const closing = await new ExecutionStore(process.cwd()).getUnit(rest[0]);
     if (!closing) throw new Error(`no unit "${rest[0]}"`);
-    const outcome = await closeUnit(realExec, { repo: process.cwd(), unitId: rest[0], workload: await loadWorkloadFor(closing.workload.name), routing: await routingP(), interaction: await interactionP() });
+    const outcome = await closeUnit(realExec, { repo: process.cwd(), unitId: rest[0], workload: await workloadFor(closing.workload.name, instanceDefRoot), routing: await routingP(instanceDefRoot), interaction: await interactionP(instanceDefRoot) });
     if (outcome.status === "closed") console.log(`unit ${rest[0]}: closed; reintegrated as ${outcome.sha}; ${outcome.signals} signal(s) for S3`);
     else if (outcome.status === "refused") { for (const p of outcome.problems) console.error(`✖ ${p.path}: ${p.message}`); process.exit(1); }
     else { const detail = blockedDetail(outcome); console.error(`unit ${rest[0]}: blocked (${outcome.reason})${detail ? ` — ${detail}` : ""}${outcome.reason === "check-failure" ? `\n  ${outcome.verdict.reasons.join("\n  ")}` : ""}`); process.exit(1); }
