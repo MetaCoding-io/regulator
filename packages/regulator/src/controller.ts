@@ -75,6 +75,8 @@ export interface DispatchRequest {
   route: ModelRoute;
   /** Absolute path of the policy file the session meters itself against. */
   policyPath: string;
+  /** Root directory of the definition this instance runs under (#122, #53). */
+  definitionRoot?: string;
   /** What the recovery router told this attempt about the previous one, when there was one. */
   hint?: string;
 }
@@ -241,14 +243,16 @@ export async function runUnit(exec: Exec, options: RunUnitOptions): Promise<RunU
   const startedAt = stamp();
   let sessionId: string | undefined;
   let program: AttemptProgram | undefined;
+  const definitionRoot = options.definitionRoot ?? await definitionRootFor(options.repo);
   // The same seam for both kinds (#122): a command unit's dispatcher is the control plane's own, over the declared program.
   const dispatch: Dispatcher = runner && isCommandRunner(runner)
-    ? commandDispatcher(exec, { repo: options.repo, definitionRoot: options.definitionRoot ?? await definitionRootFor(options.repo), runner, ceiling, now })
+    ? commandDispatcher(exec, { repo: options.repo, definitionRoot, runner, ceiling, now })
     : options.dispatcher;
   try {
     ({ sessionId, program } = await dispatch({
       unitId: contract.unitId, worktree, contract, contractPath, profile: unitType.profile,
       attempt: attemptNumber, route: routeFor(policy, contract.unitType), policyPath: options.policyPath,
+      definitionRoot,
       ...(hint === undefined ? {} : { hint }),
     }));
   } catch (error) {

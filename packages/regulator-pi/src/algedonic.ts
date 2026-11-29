@@ -39,6 +39,7 @@ import type { Exec } from "@metacoding.io/regulator";
 import { INTERACTION_POLICY_PATH } from "@metacoding.io/regulator";
 import { leaseStoreFor } from "@metacoding.io/regulator";
 import { baseRoot, headRevision } from "@metacoding.io/regulator";
+import { resolveDefinitionPolicyPath } from "./definition.js";
 
 export const PAUSED_ENTRY_TYPE = "regulator:paused";
 export const INTERACTION_ENTRY_TYPE = "regulator:interaction";
@@ -68,6 +69,7 @@ export function createAlgedonicExtension(options: AlgedonicExtensionOptions = {}
   const now = options.now ?? Date.now;
 
   return (pi) => {
+    const loadedDefRoot = process.env.REGULATOR_DEFINITION || "";
     const exec: Exec = async (command, args, execOptions) => {
       const result = await pi.exec(command, args, execOptions?.cwd ? { cwd: execOptions.cwd } : {});
       return { stdout: result.stdout, stderr: result.stderr, code: result.code };
@@ -86,17 +88,6 @@ export function createAlgedonicExtension(options: AlgedonicExtensionOptions = {}
       blockingAsked = 0;
       paused = undefined;
       ledger = undefined;
-      if (!options.policy) {
-        try {
-          const file = process.env.REGULATOR_INTERACTION_POLICY ?? INTERACTION_POLICY_PATH;
-          const value: unknown = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8"));
-          assertValid(InteractionPolicySchema, value, "interaction policy");
-          policy = value;
-        } catch (error) {
-          policy = undefined;
-          ctx.ui.notify(`regulator: interaction policy refused — ${(error as Error).message}; ask_human will pause on every question`, "warning");
-        }
-      }
       try {
         base = await baseRoot(exec, ctx.cwd);
         ledger = new ObligationLedger(base, now);
@@ -106,6 +97,17 @@ export function createAlgedonicExtension(options: AlgedonicExtensionOptions = {}
         attempt = unitId ? ((await new ExecutionStore(base, now).getUnit(unitId))?.attempts ?? 0) + 1 : 1;
       } catch {
         base = "";
+      }
+      if (!options.policy) {
+        try {
+          const file = await resolveDefinitionPolicyPath(pi, exec, ctx.cwd, { envVar: "REGULATOR_INTERACTION_POLICY", file: "interaction.json", fallback: INTERACTION_POLICY_PATH, ...(loadedDefRoot ? { loaded: loadedDefRoot } : {}), base });
+          const value: unknown = JSON.parse(await (await import("node:fs/promises")).readFile(file, "utf8"));
+          assertValid(InteractionPolicySchema, value, "interaction policy");
+          policy = value;
+        } catch (error) {
+          policy = undefined;
+          ctx.ui.notify(`regulator: interaction policy refused — ${(error as Error).message}; ask_human will pause on every question`, "warning");
+        }
       }
       ctx.ui.setStatus("algedonic", `algedonic: ${ctx.hasUI ? "a person is present" : "headless — questions pause"}; ${policy?.attention.blockingPerAttempt ?? 0} blocking interrupt(s) allowed`);
     });

@@ -52,8 +52,9 @@ import { ENVIRONMENT_FILES, SeveritySchema, type AuditFinding, type CapabilityPr
 import { discoverConventions } from "@metacoding.io/regulator-checks";
 import { PROTECTED_S5_PATHS, appendSignal, consentRequiredFor, prepareWritePath } from "@metacoding.io/regulator-core";
 import type { Exec } from "@metacoding.io/regulator";
-import { CANARIES_RELATIVE_PATH, HARNESS_OWNED_INSTANCE_DIRS, LAB_ROOT, PROFILES, consentGate, declaredEffects, isProfileName, leaseStoreFor, loadDeclaredToolsSync } from "@metacoding.io/regulator";
+import { CANARIES_RELATIVE_PATH, HARNESS_OWNED_INSTANCE_DIRS, LAB_ROOT, PROFILES, consentGate, declaredEffects, leaseStoreFor, loadDeclaredToolsSync, loadProfilesSync } from "@metacoding.io/regulator";
 import { baseRoot, loadContract } from "@metacoding.io/regulator";
+import { resolveDefinitionRoot } from "./definition.js";
 
 export interface AuthorityExtensionOptions {
   now?: () => number;
@@ -135,8 +136,6 @@ export async function restoreProtected(cwd: string, before: Map<string, Buffer>,
 
 export function createAuthorityExtension(options: AuthorityExtensionOptions = {}): (pi: ExtensionAPI) => void {
   const now = options.now ?? Date.now;
-  // The declared effects (#121): the workloads' own tools and nothing built in, so the derivation never reaches a channel to a person.
-  const declared = options.declared ?? declaredEffects(loadDeclaredToolsSync(options.definitionRoot ?? LAB_ROOT));
 
   return (pi) => {
     const exec: Exec = async (command, args, execOptions) => {
@@ -149,6 +148,9 @@ export function createAuthorityExtension(options: AuthorityExtensionOptions = {}
     let canaries: string[] = [...(options.canaries ?? [])];
     const snapshots = new Map<string, Map<string, Buffer>>();
     let profile: CapabilityProfile = options.profile ?? PROFILES.implement;
+    const loadedDefRoot = process.env.REGULATOR_DEFINITION || "";
+    // The declared effects (#121): the workloads' own tools and nothing built in, so the derivation never reaches a channel to a person.
+    let declared: Readonly<Record<string, ToolEffect>> = options.declared ?? declaredEffects(loadDeclaredToolsSync(options.definitionRoot ?? (loadedDefRoot || LAB_ROOT)));
     /** Calls the consent gate ran with a person's amendment, by tool call id: the result names the fields that changed. */
     const amendments = new Map<string, { by: string; fields: string[] }>();
 
@@ -180,9 +182,17 @@ export function createAuthorityExtension(options: AuthorityExtensionOptions = {}
       protectedPaths = [...HARNESS_OWNED_INSTANCE_DIRS, ...conventions.protectedPaths.filter((p) => !HARNESS_OWNED_INSTANCE_DIRS.includes(p) && !exempt.has(p))];
       unitId = "";
       amendments.clear();
+      const defRoot = await resolveDefinitionRoot(pi, exec, ctx.cwd, { ...(options.definitionRoot ? { explicit: options.definitionRoot } : {}), ...(loadedDefRoot ? { loaded: loadedDefRoot } : {}), base });
+      declared = options.declared ?? declaredEffects(loadDeclaredToolsSync(defRoot));
       if (!options.profile) {
+        let profilesMap: Record<string, CapabilityProfile> = PROFILES;
+        try {
+          const loaded = loadProfilesSync(path.join(defRoot, "profiles"));
+          if (Object.keys(loaded).length) profilesMap = loaded;
+        } catch { /* fall back to PROFILES */ }
         const flag = pi.getFlag("profile");
-        profile = typeof flag === "string" && isProfileName(flag) ? PROFILES[flag] : PROFILES.implement;
+        const name = typeof flag === "string" && flag ? flag : "implement";
+        profile = profilesMap[name] ?? profilesMap.implement ?? PROFILES.implement;
       }
       if (base) {
         for (const lease of await leaseStoreFor(base, now).list()) {

@@ -24,7 +24,7 @@
  */
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { createAgentSession, DefaultResourceLoader, getAgentDir, ModelRuntime, SessionManager, SettingsManager, type AgentSession } from "@earendil-works/pi-coding-agent";
 import type { BudgetLedger } from "@metacoding.io/regulator-protocol";
@@ -93,6 +93,8 @@ export interface OpenUnitSessionOptions {
   contractPath: string;
   profile: string;
   policyPath: string;
+  /** Definition root directory for extensions, profiles, policies and settings (#53, DEBT #50). */
+  definitionRoot?: string;
   /** The model the session runs on; a session without one can be opened and bound but not prompted (tests). */
   model?: NonNullable<Parameters<typeof createAgentSession>[0]>["model"];
   modelRuntime?: ModelRuntime;
@@ -119,14 +121,23 @@ export interface OpenedUnitSession {
  */
 export async function openUnitSession(options: OpenUnitSessionOptions): Promise<OpenedUnitSession> {
   const agentDir = options.agentDir ?? getAgentDir();
-  const settingsManager = await definitionSettings();
+  const defRoot = options.definitionRoot ?? LAB_ROOT;
+  const settingsFile = path.join(defRoot, "settings.json");
+  const settingsManager = await definitionSettings(existsSync(settingsFile) ? settingsFile : SETTINGS_PATH);
   const { loader: resourceLoader, refused } = definitionResourceLoader({ cwd: options.worktree, agentDir, settingsManager, ...(options.extensionPaths ? { extensionPaths: options.extensionPaths } : {}) });
-  await resourceLoader.reload();
+  const prevDef = process.env.REGULATOR_DEFINITION;
+  process.env.REGULATOR_DEFINITION = defRoot;
+  try {
+    await resourceLoader.reload();
+  } finally {
+    if (prevDef === undefined) delete process.env.REGULATOR_DEFINITION;
+    else process.env.REGULATOR_DEFINITION = prevDef;
+  }
   const { errors, runtime } = resourceLoader.getExtensions();
   if (errors.length) throw new Error(`extension load errors: ${errors.map((e) => `${e.path}: ${e.error}`).join("; ")}`);
-  // The same values `pi --unit … --profile … --contract … --policy …` would set on the command line.
+  // The same values `pi --unit … --profile … --contract … --policy … --definition …` would set on the command line.
   // (Checkpoint 6 reads none of the first three: it finds the unit from the lease and the contract from the store.)
-  for (const [name, value] of [["unit", options.unitId], ["profile", options.profile], ["contract", options.contractPath], ["policy", options.policyPath]] as const) runtime.flagValues.set(name, value);
+  for (const [name, value] of [["unit", options.unitId], ["profile", options.profile], ["contract", options.contractPath], ["policy", options.policyPath], ["definition", defRoot]] as const) runtime.flagValues.set(name, value);
   const { session } = await createAgentSession({
     cwd: options.worktree, agentDir, resourceLoader, settingsManager,
     sessionManager: options.sessionManager ?? SessionManager.create(options.worktree),
@@ -162,7 +173,7 @@ export function attemptEnd(last: { stopReason?: string } | undefined, ledger: Bu
 }
 
 export function piDispatcher(options: PiDispatcherOptions = {}): Dispatcher {
-  return async ({ worktree, unitId, contract, contractPath, profile, attempt, route, policyPath, hint }) => {
+  return async ({ worktree, unitId, contract, contractPath, profile, attempt, route, policyPath, definitionRoot, hint }) => {
     const store = new ExecutionStore(await baseRoot(gitExec, worktree));
     const modelRuntime = await ModelRuntime.create();
     const available = (await modelRuntime.getAvailable()).map((m) => `${m.provider}/${m.id}`);
@@ -177,6 +188,7 @@ export function piDispatcher(options: PiDispatcherOptions = {}): Dispatcher {
       if (!model) continue;
       const { session, refused, extensionErrors } = await openUnitSession({
         worktree, unitId, contractPath, profile, policyPath, model, modelRuntime,
+        ...(definitionRoot ? { definitionRoot } : {}),
         ...(options.extensionPaths ? { extensionPaths: options.extensionPaths } : {}), ...(options.echo === undefined ? {} : { echo: options.echo }),
       });
       if (refused.length && options.echo) process.stdout.write(`[regulator] refused ${refused.length} extension(s) the definition does not declare: ${refused.join(", ")}\n`);

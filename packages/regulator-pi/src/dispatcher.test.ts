@@ -2,7 +2,8 @@ import assert from "node:assert/strict";
 import path from "node:path";
 import test from "node:test";
 import { SessionManager } from "@earendil-works/pi-coding-agent";
-import { writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { ExecutionStore, UNITS_RELATIVE_DIR, loadRegistry, ownConsumption, readSignals } from "@metacoding.io/regulator-core";
 import type { AuditFinding, RecoveryPolicy, ResultReport, WorkContract } from "@metacoding.io/regulator-protocol";
 import { LAB_ROOT, POLICY_PATH, driveUnit, gitExec, initRepo, loadInteractionPolicy, loadPolicy, loadRecoveryPolicy, loadRoutingPolicy, loadWorkload, startUnit, type Dispatcher } from "@metacoding.io/regulator";
@@ -171,4 +172,90 @@ test("context-degradation (#133): under the shipped recovery policy, which decla
   const store = new ExecutionStore(repo);
   const second = await store.getBudget("u1", 2);
   assert.deepEqual([second?.carried, second?.consumed.tokens], [undefined, 10_000], "a retry under any other cause opens a new ledger");
+});
+
+test("openUnitSession propagates definitionRoot (DEBT #50): a custom definition registers and activates its own declared tools and profile without registering LAB_ROOT-only tools, and executes the custom definition's program", async (t) => {
+  const defRoot = await mkdtemp(path.join(tmpdir(), "regulator-custom-def-"));
+  t.after(() => rm(defRoot, { recursive: true, force: true }));
+  await mkdir(path.join(defRoot, "workload", "custom-domain"), { recursive: true });
+  await mkdir(path.join(defRoot, "profiles"), { recursive: true });
+  await writeFile(path.join(defRoot, "workload", "custom-domain", "stamp.mjs"), [
+    'import { mkdirSync, readFileSync, writeFileSync } from "node:fs";',
+    'const args = JSON.parse(readFileSync(0, "utf8"));',
+    'mkdirSync("stamps", { recursive: true });',
+    'writeFileSync("stamps/custom.txt", `${args.note}\\n`);',
+    'process.stdout.write(`${JSON.stringify({ summary: `custom stamped ${args.note}` })}\\n`);',
+    "",
+  ].join("\n"));
+  await writeFile(path.join(defRoot, "workload", "custom-domain.json"), JSON.stringify({
+    name: "custom-domain",
+    version: 1,
+    description: "Custom domain workload for definitionRoot propagation test",
+    unitTypes: [
+      { name: "work", profile: "custom-worker", checks: [], description: "Custom work unit", requiresContract: true },
+    ],
+    tools: [
+      {
+        name: "custom_stamp",
+        description: "Stamp a custom note into stamps/custom.txt.",
+        parameters: { type: "object", properties: { note: { type: "string" } }, required: ["note"], additionalProperties: false },
+        effect: { filesystem: "write", execution: "none", network: "none", sideEffects: "reversible" },
+        program: { argv: ["node", "workload/custom-domain/stamp.mjs"], outputs: ["stamps/"] },
+      },
+    ],
+  }, null, 2));
+  await writeFile(path.join(defRoot, "profiles", "custom-worker.json"), JSON.stringify({
+    name: "custom-worker",
+    description: "Custom worker profile",
+    tools: ["read", "write", "custom_stamp", "report_result"],
+    writablePaths: ["stamps/"],
+  }, null, 2));
+
+  const repo = await initRepo(t);
+  const contract: WorkContract = {
+    kind: "task",
+    id: "tc-custom",
+    version: 1,
+    unitId: "u-custom",
+    unitType: "work",
+    workload: { name: "custom-domain", version: 1 },
+    objective: "Stamp a note",
+    constraintRefs: [],
+    fixed: [],
+    delegated: [],
+    unresolved: [],
+    expectedEvidence: [],
+    provenance: { createdBy: "S3", createdAt: new Date().toISOString() },
+  };
+  await new ExecutionStore(repo).createUnit(contract);
+  const contractPath = path.join(repo, UNITS_RELATIVE_DIR, contract.unitId, "contract.v1.json");
+  const started = await startUnit(gitExec, { repo, unitId: contract.unitId, owner: "alice" });
+  const sessionManager = SessionManager.inMemory();
+
+  const { session, extensionErrors } = await openUnitSession({
+    worktree: started.worktree.path,
+    unitId: contract.unitId,
+    contractPath,
+    profile: "custom-worker",
+    policyPath: POLICY_PATH,
+    definitionRoot: defRoot,
+    agentDir: path.join(repo, "agent-config"),
+    sessionManager,
+  });
+  try {
+    assert.deepEqual(extensionErrors, [], "no extension failed to start under the custom definition");
+    const allNames = session.getAllTools().map((tool) => tool.name);
+    const activeNames = session.getActiveToolNames();
+    assert.ok(allNames.includes("custom_stamp"), `custom_stamp is registered: ${allNames.join(", ")}`);
+    assert.ok(activeNames.includes("custom_stamp"), `custom_stamp is active: ${activeNames.join(", ")}`);
+    assert.ok(!allNames.includes("place_trade"), `LAB_ROOT portfolio tool place_trade is NOT registered: ${allNames.join(", ")}`);
+
+    const customTool = session.agent.state.tools.find((tool) => tool.name === "custom_stamp");
+    assert.ok(customTool, "custom_stamp is present on the session agent tools");
+    const result = await customTool.execute("call-custom-1", { note: "from-custom-def" });
+    assert.equal(await readFile(path.join(started.worktree.path, "stamps", "custom.txt"), "utf8"), "from-custom-def\n");
+    assert.match((result.content[0] as { text: string }).text, /^custom stamped from-custom-def/);
+  } finally {
+    session.dispose();
+  }
 });

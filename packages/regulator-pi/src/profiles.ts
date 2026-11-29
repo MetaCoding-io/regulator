@@ -24,23 +24,28 @@ import { isPolicyDefinition, type CapabilityProfile } from "@metacoding.io/regul
 import { adviceContextBudget, adviceFileName, adviceMaxChars, isWritableUnder, renderProfileSection } from "@metacoding.io/regulator-core";
 import type { Exec } from "@metacoding.io/regulator";
 import { readManifest } from "@metacoding.io/regulator";
-import { isProfileName, PROFILES, type ProfileName } from "@metacoding.io/regulator";
+import { PROFILES, loadProfilesSync, type ProfileName } from "@metacoding.io/regulator";
 import { ADVICE_RELATIVE_DIR, LAB_ROOT, POLICY_PATH, baseRoot, declaredEffects, loadDeclaredToolsSync } from "@metacoding.io/regulator";
+import { resolveDefinitionPolicyPath, resolveDefinitionRoot } from "./definition.js";
 
 export const PROFILE_SECTION_TAG = "regulator_profile";
 
 export interface ProfilesExtensionOptions {
   defaultProfile?: ProfileName;
+  /** Definition root directory for profiles, declared tool effects, and policy limits. */
+  definitionRoot?: string;
 }
 
 type ThinkingLevel = Parameters<ExtensionAPI["setThinkingLevel"]>[0];
 
 export function createProfilesExtension(options: ProfilesExtensionOptions = {}): (pi: ExtensionAPI) => void {
   const defaultProfile = options.defaultProfile ?? "implement";
-  // The workload-declared tools' effects (#121): the section says which granted ones the gate derives a consent for.
-  const declared = declaredEffects(loadDeclaredToolsSync(LAB_ROOT));
 
   return (pi) => {
+    const loadedDefRoot = process.env.REGULATOR_DEFINITION || "";
+    let profilesMap: Record<string, CapabilityProfile> = PROFILES;
+    // The workload-declared tools' effects (#121): the section says which granted ones the gate derives a consent for.
+    let declared = declaredEffects(loadDeclaredToolsSync(options.definitionRoot ?? (loadedDefRoot || LAB_ROOT)));
     let current: CapabilityProfile = PROFILES[defaultProfile];
     /** The project's writable prefixes as a person declared them at init (lesson 15); undefined means the profile's own. */
     let declaredWritable: string[] | undefined;
@@ -70,34 +75,45 @@ export function createProfilesExtension(options: ProfilesExtensionOptions = {}):
           ctx.ui.notify(`profile: ${current.name} — ${current.description}`, "info");
           return;
         }
-        if (!isProfileName(name)) {
-          ctx.ui.notify(`Unknown profile "${name}". Known: ${Object.keys(PROFILES).join(", ")}`, "error");
+        const target = profilesMap[name];
+        if (!target) {
+          ctx.ui.notify(`Unknown profile "${name}". Known: ${Object.keys(profilesMap).join(", ")}`, "error");
           return;
         }
-        await apply(PROFILES[name], ctx);
+        await apply(target, ctx);
       },
     });
 
     pi.on("session_start", async (_event, ctx) => {
       const flag = pi.getFlag("profile");
-      const name = typeof flag === "string" && isProfileName(flag) ? flag : defaultProfile;
+      const name = typeof flag === "string" && flag ? flag : defaultProfile;
       declaredWritable = undefined;
       cwd = ctx.cwd;
       truncationSignalled = false;
       maxChars = adviceMaxChars();
+      let base = "";
       try {
-        const policyFlag = pi.getFlag("policy");
-        const policyPath = (typeof policyFlag === "string" && policyFlag) || process.env.REGULATOR_POLICY || POLICY_PATH;
-        const value: unknown = JSON.parse(await readFile(policyPath, "utf8"));
-        if (isPolicyDefinition(value)) maxChars = adviceMaxChars(value);
-      } catch { /* no policy readable here: the default limit applies, and the budget extension says so about the policy */ }
-      try {
-        const manifest = await readManifest(await baseRoot(exec, ctx.cwd));
+        base = await baseRoot(exec, ctx.cwd);
+        const manifest = await readManifest(base);
         if (manifest?.writablePaths) declaredWritable = [...manifest.writablePaths];
       } catch {
         declaredWritable = undefined;
+        base = "";
       }
-      await apply(PROFILES[name], ctx);
+      const defRoot = await resolveDefinitionRoot(pi, exec, ctx.cwd, { ...(options.definitionRoot ? { explicit: options.definitionRoot } : {}), ...(loadedDefRoot ? { loaded: loadedDefRoot } : {}), base });
+      try {
+        const loaded = loadProfilesSync(path.join(defRoot, "profiles"));
+        profilesMap = Object.keys(loaded).length ? loaded : PROFILES;
+      } catch {
+        profilesMap = PROFILES;
+      }
+      declared = declaredEffects(loadDeclaredToolsSync(defRoot));
+      try {
+        const policyPath = await resolveDefinitionPolicyPath(pi, exec, ctx.cwd, { flagName: "policy", envVar: "REGULATOR_POLICY", file: "default.json", fallback: POLICY_PATH, defRoot, base });
+        const value: unknown = JSON.parse(await readFile(policyPath, "utf8"));
+        if (isPolicyDefinition(value)) maxChars = adviceMaxChars(value);
+      } catch { /* no policy readable here: the default limit applies, and the budget extension says so about the policy */ }
+      await apply(profilesMap[name] ?? profilesMap[defaultProfile] ?? PROFILES[defaultProfile], ctx);
     });
 
     // Level 5: the profile's advice rides along as a system-prompt section, from the instance's file (#110), cut at the
