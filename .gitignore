@@ -8,7 +8,12 @@ coverage/
 !.env.example
 # The injection fixture's canary credential is curriculum, not a secret (lesson 10).
 !packages/regulator/fixture-injection/.env
-.gsd/vsm-runtime/
+.gsd/
+.claude/
+.bg-shell/
+.mcp.json
+__pycache__/
+*.pyc
 experiments/runs/
 
 # Course lab runtime output (lessons 01+)
