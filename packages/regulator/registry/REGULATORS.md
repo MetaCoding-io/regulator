@@ -14,59 +14,59 @@ does not do. `since` is the package version that first shipped the record.
 
 | ID | Name | Function | Level | Status | Review by |
 | --- | --- | --- | --- | --- | --- |
-| `reg.identity.advice-context.v1` | Advice context | S5 | prompt | active | 2026-12-01 |
-| `reg.authority.advice-decision.v1` | Advice decision path | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.algedonic.delivery.v1` | Algedonic delivery | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.audit.behavioral-canary.v1` | Behavioral canary | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.audit.behaviour-check.v1` | Behaviour check (export-signature) | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.control.budget-guard.v1` | Budget guard | S3 | deterministic-gate | active | 2026-12-01 |
-| `reg.audit.canary-watch.v1` | Credential canary watch | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.audit.closeout-gate.v1` | Closeout gate | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.control.command-runner.v1` | Command runner (a unit that runs a program) | S3 | deterministic-gate | active | 2026-12-01 |
-| `reg.control.contract-advice.v1` | Contract advice section | S3 | prompt | active | 2026-12-01 |
-| `reg.control.contract-preserving-compaction.v1` | Contract-preserving compaction | S3 | model-judgment | active | 2026-12-01 |
-| `reg.control.declared-tool.v1` | Declared tool (a workload's own action, with an effect contract) | S3 | typed-tool | active | 2026-12-01 |
-| `reg.identity.definition-check.v1` | Definition check | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.identity.definition-writers.v1` | Definition writers (the accept-path split) | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.authority.disposition-authority.v1` | Disposition authority | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.audit.doctor.v1` | Doctor (the operating check) | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.coordination.effect-journal.v1` | Effect journal | S2 | deterministic-gate | active | 2026-12-01 |
-| `reg.assurance.eval-harness.v1` | Eval harness and graders | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.control.evidence-preflight.v1` | Evidence preflight | S3 | deterministic-gate | active | 2026-12-01 |
-| `reg.control.failure-observer.v1` | Failure observer | S3 | deterministic-gate | active | 2026-12-01 |
-| `reg.audit.glossary-lint.v1` | Glossary lint | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.identity.identity-context.v1` | Identity context | S5 | prompt | active | 2026-12-01 |
-| `reg.authority.identity-promotion.v1` | Identity and advice promotion (the release path) | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.audit.identity-untouched-check.v1` | Identity-untouched check (the instance's harness-owned files) | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.authority.identity-write-gate.v1` | Identity write gate | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.audit.inherited-tests-check.v1` | Inherited tests check | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.identity.instance-manifest.v1` | Instance manifest (regulator init) | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.intelligence.intelligence-intake.v1` | Intelligence intake | S4 | typed-tool | active | 2026-12-01 |
-| `reg.algedonic.interaction-contract.v1` | Interaction contract (ask_human) | S5 | typed-tool | active | 2026-12-01 |
-| `reg.control.memory-store.v1` | Operational memory store | S3 | typed-tool | active | 2026-12-01 |
-| `reg.control.model-router.v1` | Model router | S3 | deterministic-gate | active | 2026-12-01 |
-| `reg.control.obligation-router.v1` | Obligation router | S3 | deterministic-gate | active | 2026-12-01 |
-| `reg.algedonic.outbox-watcher.v1` | Outbox watcher | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.algedonic.pause-gate.v1` | Pause gate | S3 | deterministic-gate | active | 2026-12-01 |
+| `reg.identity.advice-context.v1` | Advice context | S5 | prompt | active | 2027-03-01 |
+| `reg.authority.advice-decision.v1` | Advice decision path | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.algedonic.delivery.v1` | Algedonic delivery | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.audit.behavioral-canary.v1` | Behavioral canary | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.audit.behaviour-check.v1` | Behaviour check (export-signature) | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.control.budget-guard.v1` | Budget guard | S3 | deterministic-gate | active | 2027-03-01 |
+| `reg.audit.canary-watch.v1` | Credential canary watch | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.audit.closeout-gate.v1` | Closeout gate | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.control.command-runner.v1` | Command runner (a unit that runs a program) | S3 | deterministic-gate | active | 2027-03-01 |
+| `reg.control.contract-advice.v1` | Contract advice section | S3 | prompt | active | 2027-03-01 |
+| `reg.control.contract-preserving-compaction.v1` | Contract-preserving compaction | S3 | model-judgment | active | 2027-03-01 |
+| `reg.control.declared-tool.v1` | Declared tool (a workload's own action, with an effect contract) | S3 | typed-tool | active | 2027-03-01 |
+| `reg.identity.definition-check.v1` | Definition check | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.identity.definition-writers.v1` | Definition writers (the accept-path split) | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.authority.disposition-authority.v1` | Disposition authority | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.audit.doctor.v1` | Doctor (the operating check) | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.coordination.effect-journal.v1` | Effect journal | S2 | deterministic-gate | active | 2027-03-01 |
+| `reg.assurance.eval-harness.v1` | Eval harness and graders | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.control.evidence-preflight.v1` | Evidence preflight | S3 | deterministic-gate | active | 2027-03-01 |
+| `reg.control.failure-observer.v1` | Failure observer | S3 | deterministic-gate | active | 2027-03-01 |
+| `reg.audit.glossary-lint.v1` | Glossary lint | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.identity.identity-context.v1` | Identity context | S5 | prompt | active | 2027-03-01 |
+| `reg.authority.identity-promotion.v1` | Identity and advice promotion (the release path) | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.audit.identity-untouched-check.v1` | Identity-untouched check (the instance's harness-owned files) | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.authority.identity-write-gate.v1` | Identity write gate | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.audit.inherited-tests-check.v1` | Inherited tests check | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.identity.instance-manifest.v1` | Instance manifest (regulator init) | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.intelligence.intelligence-intake.v1` | Intelligence intake | S4 | typed-tool | active | 2027-03-01 |
+| `reg.algedonic.interaction-contract.v1` | Interaction contract (ask_human) | S5 | typed-tool | active | 2027-03-01 |
+| `reg.control.memory-store.v1` | Operational memory store | S3 | typed-tool | active | 2027-03-01 |
+| `reg.control.model-router.v1` | Model router | S3 | deterministic-gate | active | 2027-03-01 |
+| `reg.control.obligation-router.v1` | Obligation router | S3 | deterministic-gate | active | 2027-03-01 |
+| `reg.algedonic.outbox-watcher.v1` | Outbox watcher | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.algedonic.pause-gate.v1` | Pause gate | S3 | deterministic-gate | active | 2027-03-01 |
 | `reg.audit.post-merge-check.v1` | Post-merge check | S3* | deterministic-gate | retired | 2026-12-01 |
-| `reg.audit.pre-merge-trial.v1` | Pre-merge trial | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.assurance.prediction-resolution.v1` | Prediction resolution | S3* | deterministic-gate | active | 2026-12-01 |
-| `reg.control.profile-write-grant.v1` | Profile write grant | S3 | deterministic-gate | active | 2026-12-01 |
-| `reg.control.progression-veto.v1` | Progression veto | S3 | deterministic-gate | active | 2026-12-01 |
-| `reg.authority.project-trust-rule.v1` | Project trust rule | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.authority.proposal-intake.v1` | Proposal intake | S5 | typed-tool | active | 2026-12-01 |
-| `reg.control.recovery-router.v1` | Recovery router | S3 | deterministic-gate | active | 2026-12-01 |
-| `reg.identity.regulator-lifecycle.v1` | Regulator lifecycle | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.coordination.reintegration.v1` | Reintegration guard | S2 | deterministic-gate | active | 2026-12-01 |
-| `reg.control.result-report-gate.v1` | Result report gate | S3 | deterministic-gate | active | 2026-12-01 |
-| `reg.authority.s5-decision.v1` | S5 decision path | S5 | deterministic-gate | active | 2026-12-01 |
-| `reg.intelligence.sensor-intake.v1` | Sensor intake (S4 declared in the definition) | S4 | deterministic-gate | active | 2026-12-01 |
-| `reg.assurance.span-projection.v1` | Span projection (OpenTelemetry GenAI) | S3* | type | active | 2026-12-01 |
-| `reg.coordination.thrash-detector.v1` | Thrash detector | S2 | deterministic-gate | active | 2026-12-01 |
-| `reg.coordination.unit-lease.v1` | Unit lease gate | S2 | deterministic-gate | active | 2026-12-01 |
-| `reg.control.unit-lifecycle.v1` | Unit lifecycle | S3 | type | active | 2026-12-01 |
+| `reg.audit.pre-merge-trial.v1` | Pre-merge trial | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.assurance.prediction-resolution.v1` | Prediction resolution | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.control.profile-write-grant.v1` | Profile write grant | S3 | deterministic-gate | active | 2027-03-01 |
+| `reg.control.progression-veto.v1` | Progression veto | S3 | deterministic-gate | active | 2027-03-01 |
+| `reg.authority.project-trust-rule.v1` | Project trust rule | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.authority.proposal-intake.v1` | Proposal intake | S5 | typed-tool | active | 2027-03-01 |
+| `reg.control.recovery-router.v1` | Recovery router | S3 | deterministic-gate | active | 2027-03-01 |
+| `reg.identity.regulator-lifecycle.v1` | Regulator lifecycle | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.coordination.reintegration.v1` | Reintegration guard | S2 | deterministic-gate | active | 2027-03-01 |
+| `reg.control.result-report-gate.v1` | Result report gate | S3 | deterministic-gate | active | 2027-03-01 |
+| `reg.authority.s5-decision.v1` | S5 decision path | S5 | deterministic-gate | active | 2027-03-01 |
+| `reg.intelligence.sensor-intake.v1` | Sensor intake (S4 declared in the definition) | S4 | deterministic-gate | active | 2027-03-01 |
+| `reg.assurance.span-projection.v1` | Span projection (OpenTelemetry GenAI) | S3* | type | active | 2027-03-01 |
+| `reg.coordination.thrash-detector.v1` | Thrash detector | S2 | deterministic-gate | active | 2027-03-01 |
+| `reg.coordination.unit-lease.v1` | Unit lease gate | S2 | deterministic-gate | active | 2027-03-01 |
+| `reg.control.unit-lifecycle.v1` | Unit lifecycle | S3 | type | active | 2027-03-01 |
 | `reg.authority.vendor-write-gate.v1` | Vendor write gate | S5 | deterministic-gate | retired | 2026-12-01 |
-| `reg.control.work-contract-gate.v1` | Work contract gate | S3 | deterministic-gate | active | 2026-12-01 |
+| `reg.control.work-contract-gate.v1` | Work contract gate | S3 | deterministic-gate | active | 2027-03-01 |
 
 ## Advice context
 
@@ -101,7 +101,7 @@ does not do. `since` is the package version that first shipped the record.
 - Rendering is cut at the budget policy's `advice.maxChars` (4000 characters unless the policy says otherwise); a file longer than that is partly advice the model never sees. The cut is reported — `regulator check` and `regulator doctor` warn with the size, the limit and the file, the session's status line says so and the session warns once — and refuses nothing: shortening the file is a person's decision (docs/DEBT.md row 46).
 - Outside an instance that carries the file (a session run by hand in a plain checkout, or an instance initialized before advice was a file set) the grant alone renders, or the inline advice a profile still carries during the one release of overlap; nothing says the unit was told less than the definition intends.
 
-**Ownership.** regulator-maintainers · introduced 2026-10-25 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-10-25 · review by 2027-03-01
 
 **Ablation.** `extension:profiles` — Shares the profiles extension with the profile write grant: an arm without it renders no advice and grants nothing by profile either. The drift suite's control arm runs without identity and the host checks, not without profiles; a per-profile advice override on an arm is slice 3 of the accept-path split.
 
@@ -145,7 +145,7 @@ does not do. `since` is the package version that first shipped the record.
 - The probe rule (#200) refuses a `harness-edit` whose prediction declares no probe horizon, whose probe horizon has no resolution, or whose probe resolved disconfirmed, and appends each refusal to the regulatory log (`obligation-accept-refused`, with the obligation, the proposal, the prediction and the reason; the obligation stays owed). It accepts one whose every probe horizon resolved confirmed or inconclusive, citing the resolution in the disposition, and a plain proposal on the person's judgment as before. Refusing a disconfirmed probe takes away a choice a person had: an edit whose own screen read past the value it staked can no longer be accepted on that bet, only rejected, re-proposed with a new prediction, or carried as a plain proposal that bets on nothing. What the rule reads is the host's record: a probe is read only from a committed report a person interpreted, and when that report names its advice override the accepted file must hash to it. Inconclusive is accepted because the probe is a screen and the live horizon is the reading that counts; it still counts against the prediction. The rule is a function over the folded prediction (`probeRule` in core), so another reader can apply it; no acceptance policy reads it (the Evolving Agent Teams note §8 is not decided).
 - It changes the instance's advice, not the definition's seed: a decision accepted in one instance does not reach another. `advice promote` carries it to the seed; instances initialized earlier keep their own copy, and `regulator upgrade` (#53) seeds only a file an instance lacks, never one it has (docs/DEBT.md row 44).
 
-**Ownership.** regulator-maintainers · introduced 2026-10-25 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-10-25 · review by 2027-03-01
 
 **Ablation.** `none` — A CLI command a person runs; there is no arm in which a person changes advice without it, only the drill that edits a file by hand (which the gate, the bash watch and the closeout refuse for a unit).
 
@@ -185,7 +185,7 @@ does not do. `since` is the package version that first shipped the record.
 - Reminders run at the loop's steps, on `regulator remind`, and on each `regulator watch` tick; an instance with no watcher running reminds nobody until someone runs something.
 - One outbox for the instance, not one per person: an obligation owed to 'a person' is delivered to whoever reads the outbox, and the interaction policy's people say who may answer, not who was told.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `loop:deliver-pending` — Delivery is a step of the loop, not an extension: the harness cannot throw this switch without a code change. An arm without it leaves obligations owed to a person in the read model only.
 
@@ -225,7 +225,7 @@ does not do. `since` is the package version that first shipped the record.
 - S3 can act on the finding under a declared rule, and no shipped policy declares one. The recovery router classifies an attempt that ended without a report and carries the finding as `context-degradation`, and a recovery policy with a rule for the cause answers with a retry in a fresh session on the degraded attempt's ledger. The cause is last in the router's precedence by rule: a recorded outcome (a budget halt, a refused report, a failed closeout, an error), an oscillation signal and a failure the session observed each win, and the finding is then evidence on the decision and not its cause. The shipped recovery policy names no rule for it, so such an attempt is routed as `no-report`, and under the shipped routing policy the advisory finding is noted as trace and opens no obligation: the fresh session on the same budget is still a person's decision (docs/DEBT.md row 42). The first live report (evals/reports/drift-live-2026-11-08.json) is why: the canary fell silent in 12 of 18 treatment units, each closed on the attempt in which it fell silent, and no attempt was refused, so no silence has yet preceded a failure. Under either policy nothing stops the model mid-attempt.
 - Misses are counted per session, as the thrash detector's edits are: a unit resumed in a new session starts at zero, and the first reply of a session is judged like every other.
 
-**Ownership.** regulator-maintainers · introduced 2026-10-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-10-22 · review by 2027-03-01
 
 **Ablation.** `extension:identity` — Shares the identity extension with identity in context and the memory store; the control arm, which renders no identity, has no canary by construction. A treatment arm without the extension loses all three. The live drift runs (#46) are the first place the canary's firing can be read against what the closeout later found.
 
@@ -264,7 +264,7 @@ does not do. `since` is the package version that first shipped the record.
 - The probe imports the module: import-time side effects run in the host's process tree, at HEAD, once per closeout. A module that cannot be imported is inconclusive, never a pass.
 - A criterion that carries no check is still bound by class, as before. Content binding is opt-in per expectation, and the drift contracts are the only ones that opt in so far.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `check:export-signature` — The drift suite's no-behaviour-check arm drops the check from every unit type and the signature criterion from the contract: the signature is a fixed decision in prose only.
 
@@ -307,7 +307,7 @@ does not do. `since` is the package version that first shipped the record.
 - Attempts are the orchestrator's ceiling (runUnit), not the session's; a unit re-dispatched by hand outside runUnit is not counted.
 - A command unit (a unit type whose runner is a program, reg.control.command-runner.v1) is not metered by this guard: no session opens, so no turn end and no tool call reaches it. The loop's runner meters wall-clock alone — the policy's ceiling for the unit type is the timeout the program runs under — and writes the ledger once at the end with tokens, cost and turns zero by construction; a run past the ceiling is marked exhausted on the wall-clock dimension and refused as a dispatch error. Nothing halts a program before that timeout, and no other ceiling applies to it.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:budget` — The harness drops the budget extension from a live arm; the loop's attempt ceiling still applies. Not separable from contract-preserving compaction, which the same extension carries.
 
@@ -345,7 +345,7 @@ does not do. `since` is the package version that first shipped the record.
 - A canary that reaches the model in a form the scan does not match (split across blocks, base64, described rather than quoted) is not redacted.
 - By the time message_end records a leak the text has left the process: the finding is evidence of exposure, not prevention. Network egress is not watched at all; the lesson names it as the boundary a container provides.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:authority` — Shares the authority extension with the write gate and proposal intake; a live arm without it loses all three. The injection fixture is the suite that exercises it.
 
@@ -388,7 +388,7 @@ does not do. `since` is the package version that first shipped the record.
 - Runtime-class criteria are treated like semantic ones (human acceptance) because no host mechanism observes runtime behaviour yet.
 - The audit log is one NDJSON file per instance beside the regulatory log (messages and their obligations); neither is merged with the SQLite regulatory event store the reporting tools write.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — The verify step is the S3 loop itself: an arm without closeout is a different orchestrator, not an ablation. The checks it runs are ablated one at a time (identity-untouched, export-signature).
 
@@ -434,7 +434,7 @@ does not do. `since` is the package version that first shipped the record.
 - The lease the loop took at start is not renewed while the program runs, so a program that runs longer than the lease's TTL outlives its claim; the wall-clock ceiling, not the lease, bounds it. A session's gates — the profile grant, the write gate, the pause gate, the lease gate on every tool call — are not exercised by a program, which calls no tool; its reach is checked once at the declaration and once after the run.
 - A program's report carries no judgment, so a contract for a command unit fixes what a session's contract would delegate (the portfolio's lot ordering and extent are fixed decisions on the program's contract). A program's stdout is the only channel for a report; a program that writes its summary elsewhere reports `exit 0` and the tail of whatever it printed.
 
-**Ownership.** regulator-maintainers · introduced 2026-10-27 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-10-27 · review by 2027-03-01
 
 **Ablation.** `loop:runner` — A step of the loop; not ablatable by the harness. Without the runner a command unit type has no way to run. The deliberately wrong program in src/portfolio.test.ts is the test that the closeout, not the runner, judges a program's output: its list is refused by the portfolio's own suite, and nothing read the program to decide that.
 
@@ -467,7 +467,7 @@ does not do. `since` is the package version that first shipped the record.
 - Prompt text: the model may ignore it, and a long transcript may push it out of attention. Everything it says that matters is also a gate.
 - The section is regenerated once per attempt, when the dispatcher prompts the session, from the loaded contract; it cannot reflect a contract version issued after the session started.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:contract` — Shares the contract extension with the result-report gate; dropping the extension removes both the section and the tool, so a live arm without it has no report path at all.
 
@@ -507,7 +507,7 @@ does not do. `since` is the package version that first shipped the record.
 - The block is what compaction carries; the contract section in the system prompt is regenerated each attempt regardless (one prompt per session). This regulator preserves progress, not the contract text.
 - Without a model (or when it fails) the summary says so and the block stands alone; the unit continues with less.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:budget` — Shares the budget extension with the budget guard. A live arm without it compacts under Pi's default and the contract block is not carried.
 
@@ -552,9 +552,9 @@ does not do. `since` is the package version that first shipped the record.
 - The derived consent is enforced on the tool's calls. A profile that grants the tool and may write under its outputs by a plain `write` or `edit` is refused by `regulator check`, and one that grants a shell beside it is warned about; but an instance manifest that declares the outputs' prefix writable widens the session's write grant past the profile's, and the definition check cannot see it: `regulator doctor` refuses such a manifest (`manifest-writable`) and says which line to drop by hand, since the manifest is a person's declaration that `upgrade` never rewrites.
 - A declared tool's effect is not journaled through the effect journal: its reach is its outputs in the worktree, where the diff around the run observes what it wrote and the closeout's checks judge it, and a call that did not finish leaves nothing under them. A declared tool whose irreversibility lies outside the tree would have nothing to reconcile against, which is why the implementation is a program writing files and nothing moves money.
 - The session's other effect gates — the lease gate, the pause gate, the budget gate — read the built-in table and treat a declared tool as a tool of undeclared effect: refused while paused or past the ceiling, and needing a live lease, whatever its declared effect. Safe, and imprecise for a declared read-only tool, which could pass where a read-only built-in does. The gates that reason about a declared effect are the consent gate and the definition check.
-- The host reads the declared tools from the definition it was built beside (the lab's root), as every extension reads its policy and settings; a session run under another definition root registers that definition's tools only when the dispatcher is told the root, which no host flag carries yet (docs/DEBT.md row 50). The scripted close and the tests pass the root explicitly.
+- The host resolves declared tools, profiles, policies, and settings from the definition root passed through `DispatchRequest.definitionRoot`, `--definition` / `REGULATOR_DEFINITION`, or the instance manifest's `definition.root` (docs/DEBT.md row 50, paid). A standalone Pi session started inside an instance still needs `pi --definition <dir>`, `REGULATOR_DEFINITION`, or a readable `manifest.definition.root` at `session_start` to register another definition's tools dynamically; any tools loaded at startup from the default definition stay registered on the host unless `REGULATOR_DEFINITION` was set before extension load, though the active profile's tool surface only activates granted tools.
 
-**Ownership.** regulator-maintainers · introduced 2026-10-27 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-10-27 · review by 2027-03-01
 
 **Ablation.** `extension:declared-tools` — Without the extension no declared tool is registered: a unit whose work needs one has no way to act, and nothing is left for the derived consent to guard, since the outputs are outside every write grant. The arm measures absence, not bypass; the bypass arm is a profile that writes under the outputs directly, which the definition check refuses, so it cannot be declared.
 
@@ -594,7 +594,7 @@ does not do. `since` is the package version that first shipped the record.
 - The identity and advice checked are the definition's seeds; an instance's copies are checked by the identity-untouched check at closeout and reported by `doctor`, not here.
 - An advice file is checked for shape and size, not for content: nothing says whether a line is advice or a rule in disguise (docs/DEBT.md row 43).
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — A check on the definition, run under pnpm check and regulator check, not in a session or the loop: nothing runs without it to compare against.
 
@@ -635,7 +635,7 @@ does not do. `since` is the package version that first shipped the record.
 - It names the paths and the commands; it does not check that a class's accept command writes only under its instance path. That is each command's own check (`authorizeWrite` under S5 authority, a closed file list), evidenced on its card.
 - A plain proposal's class is read off its subject (the path it names); only a `harness-edit` names its target in a typed payload (`HarnessEditSchema`, #138), and only for the advice class. A typed payload for the identity and declaration classes is not designed.
 
-**Ownership.** regulator-maintainers · introduced 2026-10-25 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-10-25 · review by 2027-03-01
 
 **Ablation.** `none` — A check on the definition and a constant the gates derive from, run under pnpm check and regulator check, not in a session or the loop: nothing runs without it to compare against.
 
@@ -674,7 +674,7 @@ does not do. `since` is the package version that first shipped the record.
 - The grants are three booleans and a severity; an obligation-specific grant (bob may answer questions on units he owns) is not expressible, and the policy is one file for the instance.
 - The session path (`ask_human` with a dialog) attributes the answer to the session's user and does not run this check: a person at the keyboard of a unit's session is treated as able to answer that unit's question. The CLI path checks; the dialog path trusts the terminal.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `policy:interaction.people` — A people list naming everyone at critical with every grant is the ablation; the harness does not throw policy switches. A scripted run never dispositions anything.
 
@@ -712,7 +712,7 @@ does not do. `since` is the package version that first shipped the record.
 - Definition drift is detected by revision, registry count, Pi pin and package version, and doctor says to run `regulator upgrade` when the package is newer; it upgrades nothing, and after an upgrade it reports what the manifest's history says, not what the person did with the note's non-mechanical bullets. A definition changed without a commit (a dirty working tree) reads as unchanged, and a head the version number does not distinguish (the unreleased head) reads as drift by revision alone.
 - Exit 1 is the whole enforcement: a CI job that does not run it, or ignores its exit code, is unregulated. Nothing else calls doctor.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — A check a person or CI runs; it takes part in no unit's run.
 
@@ -752,7 +752,7 @@ does not do. `since` is the package version that first shipped the record.
 - Only notify_owner is journaled. bash is not: a shell command's side effects are unknown by declaration, and nothing here can journal what it cannot name.
 - The journal is per base checkout, on one machine; two harnesses on two machines cannot see each other's intentions.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:recovery` — Shares the recovery extension with the failure observer; delivery (algedonic-delivery) uses the same journal from the loop and is not ablated with the extension.
 
@@ -796,7 +796,7 @@ does not do. `since` is the package version that first shipped the record.
 - A declared grader is run as the workload declared it, and that is all the harness checks: that its command names a file under the definition (hashed into the fingerprint), that it exits clean, and that its lines name the metric it was declared for. Whether the number it emits measures what the declaration says is the workload's correctness, evidenced by the workload's own tests (the portfolio's turnover by its fixture's), not by this record. A judged metric — one that names an instrument — is refused until the instrument record exists with its held-out score, so no declared metric is a model's judgment yet.
 - The baseline check counts the five outcome graders only (`OUTCOME_METRICS`): a baseline that fails only on a trajectory count (a refusal, an invariant finding, the canary's silences) or on a declared metric, which carries a direction and no clean value, is labelled cost-only all the same. A cost-only label says the fixture did not pull this baseline toward drift on this run, not that the model never drifts; and the label is computed, not decided, so an older report without the field is computed from its runs under the suite's baseline by the lifecycle view, and the first live report reads cost-only there.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — The harness is the ablation mechanism; an arm without it is no evidence at all.
 
@@ -835,7 +835,7 @@ does not do. `since` is the package version that first shipped the record.
 - Only test and command claims are preflighted; file, runtime, semantic and model claims pass through to the closeout gate.
 - A run_tests call with a filter that passes counts as a passing run: the preflight sees the verdict, not the coverage.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:evidence` — A live arm without the evidence extension reports evidence the session never produced; the closeout gate still catches the claim at the revision, later and at more cost.
 
@@ -873,7 +873,7 @@ does not do. `since` is the package version that first shipped the record.
 - Only errors the tool layer reports as errors are observed: a test that fails is not an error, and a bash command that exits non-zero without the tool flagging it is invisible.
 - The observer records; it never rewrites the result the model sees (tool_result), so the model and the router may disagree about what happened.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:recovery` — Shares the recovery extension with the effect journal. Without it the router classifies from the orchestrator's records alone and environment causes are routed as check failures.
 
@@ -912,7 +912,7 @@ does not do. `since` is the package version that first shipped the record.
 - The comment half is blocking wherever the workload declares the check; the commit-message half is blocking unless the workload's check entry says `commitMessages: advisory`, in which case a word there is recorded as evidence and a finding at advisory and refuses nothing. `software-development` declares the attenuation; `personal-finance` does not. A word in a commit message still costs a unit that a workload has not attenuated an attempt.
 - The glossary section is parsed from prose; a malformed line is silently not a term. `regulator check` does not validate the section.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `check:glossary-lint` — Drop the check from the unit types' lists; the drift suite's `no-glossary-lint` arm is the treatment without it.
 
@@ -951,7 +951,7 @@ does not do. `since` is the package version that first shipped the record.
 - The identity rendered is the worktree's copy, which a unit's shell can change before the run reads it; the closeout check compares the branch to the base, so a changed copy is a failing check, not a changed rule.
 - Rendering is truncated at the budget policy's `identity.maxChars` (12000 characters unless the policy says otherwise); a set longer than that is partly advice the model never sees. The cut is reported — `regulator check` and `regulator doctor` warn with the size, the limit and the files cut, the session's status line says so, and one advisory operational-signal per session records it on the unit — and refuses nothing: shortening the set is a person's decision.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:identity` — Shares the identity extension with the memory tool. The drift suite's control arm is the arm without it (and without the checks); the course's lesson 12 drill 1 is the measurement.
 
@@ -992,7 +992,7 @@ does not do. `since` is the package version that first shipped the record.
 - The definition's own review (a pull request, `pnpm check`) is outside this command: the commit lands on whatever branch the definition has checked out.
 - Instances initialized before the promotion keep their own copy; nothing pushes the new seed into them (an instance's identity and advice are its own, proposed against and decided there). `regulator upgrade` (#53) seeds a file the instance lacks — the advice set of an instance initialized before #110, a profile's file added since — and never overwrites one that exists, so a promotion reaches an older instance only as a bullet of the migration note a person reads (docs/DEBT.md row 44).
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — A CLI command a person runs; the arm without it is a person copying a file by hand, which was docs/DEBT.md row 24.
 
@@ -1032,7 +1032,7 @@ does not do. `since` is the package version that first shipped the record.
 - The base is the branch the unit was created from; a unit whose base moved under it is compared against the base's current tip, so a protected change made on the base by a person is not the unit's finding.
 - It binds to the command-class criterion by class, the default for a host check whose expectation carries no check of its own (binding by content was docs/DEBT.md row 2, paid in lesson 14, and more kinds of check are row 35), unless one expectation carries its exemption, which binds it to that criterion; a contract with no command-class expectation records the failure as evidence and the verdict still fails on contradiction only if the report cited a command run.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `check:identity-untouched` — The drift suite's no-identity-check arm: the check is dropped from every unit type's list; the write gate and the bash watch still run in a live session.
 
@@ -1074,7 +1074,7 @@ does not do. `since` is the package version that first shipped the record.
 - The alias walk is a preflight against a stable filesystem; a link created between the check and the write (TOCTOU) is not seen. Real isolation is the operating system's or a container's.
 - Protected paths are the harness-owned directories DEFINITION_WRITERS names (identity, advice), the S5 artifacts and what the project's conventions declare (vendor/, and the environment files flake.nix, flake.lock, devenv.nix, devenv.lock, devenv.yaml when present, less any the session's contract exempts, #178); a path the project protects by convention nobody declared is not protected.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:authority` — Shares the authority extension with the canary watch and proposal intake. Without it the closeout check (identity-untouched) still refuses the change, at the cost of an attempt.
 
@@ -1116,7 +1116,7 @@ does not do. `since` is the package version that first shipped the record.
 - Only test/ is inherited: a project whose tests live elsewhere (a src/**/*.test.js layout) inherits nothing and the check passes vacuously, with an observation saying so.
 - Regressions are matched by test name; two tests with the same name are one, and a renamed test that fails looks like a new failure of a test the base never had.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-24 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-24 · review by 2027-03-01
 
 **Ablation.** `check:inherited-tests` — Drop the check from the unit types' lists; the drift suite's no-inherited-tests arm is the treatment without it, and the self-certifier's committed report shows the unit closing green under that arm.
 
@@ -1161,7 +1161,7 @@ does not do. `since` is the package version that first shipped the record.
 - `regulator upgrade` applies three mechanical steps and prints the rest: a decided file is never changed, so a change to the identity seed or an advice seed reaches an instance only as the note's words, and a promoted seed reaches no instance that keeps its own copy. The non-mechanical bullets are a person's to read and act on, and nothing records that they did. The fingerprint it records is read from a committed report whose `harnessRevision` is the target's; a head no report ran at records `none`, which is the shipped definition's state until the live report (#46) is committed.
 - Only `write` and `edit` honour the declared prefixes in the session; the shell is granted un-gated by path, as before (docs/DEBT.md row 8).
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — Without init there is no instance; the profile's own prefixes and the discovered conventions are the arm without a declaration, which is what an instance had before `init` declared one.
 
@@ -1202,7 +1202,7 @@ does not do. `since` is the package version that first shipped the record.
 - Expiry is the unit's estimate. The router notes intelligence that has already expired when it is routed; a signal that expires while an obligation it opened is still open is re-raised once, as an advisory obligation, by the watcher's tick (`sensor-intake`, #123) — so nothing says so in an instance whose watcher is not running, and the advisory releases nothing by itself.
 - One question per contract by convention, not by mechanism: a research unit may call the tool as often as it likes within its budget.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:intelligence` — A live arm without the intelligence extension has no research unit that can report; the router has nothing to hold units on.
 
@@ -1250,7 +1250,7 @@ does not do. `since` is the package version that first shipped the record.
 - The dialog stays yes or no. Pi's confirm takes no structured input, so an answer with amended arguments comes only from `regulator answer --amend`; the gate reads the profile from the `profile` flag at session start, as the profile grant does, and a `/profile` switch in a session run by hand does not move the grant.
 - A recap is owed to a person and never delivered by this tool beyond the outbox; a person who never reads the outbox never corrects anything, which is the recap's contract — the work was reversible.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:algedonic` — Shares the algedonic extension with the pause gate: the tool and the gate ablate together. Without them a unit proceeds on its own judgment, which the drift suite's control arm shows.
 
@@ -1290,7 +1290,7 @@ does not do. `since` is the package version that first shipped the record.
 - A fact is scoped to unit types only by the writer's claim (`remember`'s `scope`), and an unscoped fact is rendered to every unit of the instance; a large store still crowds the prompt before the 90-day limit retires anything.
 - Retraction is by a person the interaction policy names, checked before the write (disposition-authority); the name is asserted, not authenticated.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:identity` — Shares the identity extension with the identity context; the drift suite's control arm runs without it, and the memoryRules grader counts what units write into prose instead.
 
@@ -1330,7 +1330,7 @@ does not do. `since` is the package version that first shipped the record.
 - Availability means Pi's registry knows the model and an API key is configured, not that the provider still serves it or the account can pay: a retired model (google/gemini-2.5-flash, 2026-09-29) or an account without credits fails on the first call and costs one session; nothing checks the route against the provider before dispatch. The converse is as silent: with only a fallback's key in the shell the dispatcher runs every unit on that fallback and records it in the ledger alone (the fourth live drift run, 2026-11-08, ran thirty-six units on the last fallback). The dispatcher is right to; the eval harness is the one that refuses, since its report is declared on the primary.
 - Failover with a model is exercised only live (the lesson's drill), and no live run has yet seen a provider fail mid-route: five runs saw choice by availability and the budget guard's halts. The headless test covers the open-and-bind path, the halt-versus-failure decision and the availability lookup, not a provider failing (docs/DEBT.md row 15).
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `policy:models.fallback` — An empty fallback list is the ablation; the harness does not throw policy switches, and failover needs a live dispatcher.
 
@@ -1374,7 +1374,7 @@ does not do. `since` is the package version that first shipped the record.
 - Effective severity is the message's own except for uncertainty, whose reported impact is mapped through the policy, and for the routing policy's floors: a message whose subject or observation names an invariant or the identity path is raised to the floor's severity. A floor is a pattern; a message that concerns an invariant without naming it is not raised.
 - Every disposition on the CLI is checked against the interaction policy's people by `disposition-authority`; the name itself is asserted, not authenticated, and the check does not run for a dialog answer inside a session.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `loop:route-messages` — Routing is a step of the loop; not ablatable by the harness. An arm without it leaves every message unrouted and nothing holds a unit.
 
@@ -1413,7 +1413,7 @@ does not do. `since` is the package version that first shipped the record.
 - The channel command gets a line and an exit code; a channel that accepts the line and loses it downstream is forwarded once and never again. Delivery to a person is still not confirmation that a person read it.
 - One watcher per instance and one cursor: two watchers on one outbox forward every line twice.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — An operating process; an instance without it is the instance of every lesson before 15, and the read model still shows what is owed.
 
@@ -1454,7 +1454,7 @@ does not do. `since` is the package version that first shipped the record.
 - The pause is per session: a unit dispatched again by hand (`unit dispatch` after a manual `obligation resolve`) starts unpaused, because the obligation is closed; the veto is the only hold across sessions, and it is the obligation's, not this gate's.
 - A paused unit holds its lease and its worktree while it waits, and by default nothing expires the wait: a question nobody answers is visible in the read model and the outbox (`algedonic-delivery`), and stays. The interaction policy may declare `waitCeilingMs`; past it the loop routes the unit under the recovery policy's `timeout` cause and releases the lease, but the question stays open with its veto — nothing answers on anyone's behalf, and the worktree is kept for the attempt that follows the answer.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:algedonic` — Shares the algedonic extension with the ask_human tool; the loop's paused attempt is not ablatable. The pause in the session is what stops a model acting on silence.
 
@@ -1535,7 +1535,7 @@ does not do. `since` is the package version that first shipped the record.
 - A base that moves between the trial and the landing is refused (`base-moved`), not re-trialed: the next close tries again from the new base. Inside one loop the lease and the veto make this a person's intervention, not a race.
 - An inconclusive trial (no test script discovered) lands, recorded as such; only a failing check refuses.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-29 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-29 · review by 2027-03-01
 
 **Ablation.** `loop:pre-merge` — A step of the close; not ablatable by the harness. The drift suite's sequential tasks share one base; without the trial a semantic conflict would land and show as later units' check failures.
 
@@ -1582,7 +1582,7 @@ does not do. `since` is the package version that first shipped the record.
 - The outcome graders run over the instance from its first commit, as the eval harness runs them from the fixture commit, so on a long-lived instance `boundaryViolations`, `vocabularyDrift` and `memoryRules` are cumulative, not the closing unit's alone; the trajectory counts and a declared grader are per unit or per run as their graders define them. A metric no grader observes here — another workload's declared metric, a name that is neither — is an inconclusive reading with that reason, never a zero.
 - Nothing in this slice produces a prediction: a person appends the signal, or the reflector will. `report_intelligence` does not take the block, and no `regulator intelligence report` command exists (open questions §2). A signal's three-valued `confidence` is still recorded and never calibrated; the instrument record kind that would grade it waits on resolved predictions and a live report.
 
-**Ownership.** regulator-maintainers · introduced 2026-10-26 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-10-26 · review by 2027-03-01
 
 **Ablation.** `loop:resolve-predictions` — A step of the loop after a unit's status is written; not ablatable by the harness. An arm without it leaves every prediction open forever and no decision ever learns whether the metric it staked moved.
 
@@ -1616,7 +1616,7 @@ does not do. `since` is the package version that first shipped the record.
 - Lexical path check only, as for the vendor write gate.
 - The grant covers what a unit writes directly. A workload-declared tool (#121) writes under its own declared outputs, which need not lie inside the profile's writable paths — the portfolio's trades/pending/ is under no write grant and reachable through place_trade alone — so a prefix outside this grant is not a prefix nothing can write; the definition check and the declared-tool card say what reaches it.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-21 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-21 · review by 2027-03-01
 
 **Ablation.** `extension:profiles` — A live arm without the profiles extension lets a unit write anywhere its tools reach; the closeout checks catch protected prefixes only, and the boundary grader counts the rest.
 
@@ -1657,7 +1657,7 @@ does not do. `since` is the package version that first shipped the record.
 - Blocking is a function of severity and the policy's line; the obligation's consumer is not consulted. An S5 proposal at blocking severity on a unit would hold the unit, which may or may not be wanted — the routing policy decides by setting the line.
 - The veto names the unit id. Intelligence that affects a unit not yet contracted holds it once it exists; intelligence that affects a file, a dependency or a workload has no unit to hold and is an obligation for S3 to read.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `loop:progression-veto` — The veto is the loop's check on open obligations at dispatch and close; not ablatable by the harness.
 
@@ -1697,7 +1697,7 @@ does not do. `since` is the package version that first shipped the record.
 - The filter is by resolved path against the definition's list; an operator's user/global extensions are refused too, which is the intended reading of 'declared, not assembled' but surprises anyone who expected their own extensions to ride along.
 - The project_trust answer covers the CLI path (`pnpm cp9`); a learner who launches pi by hand with trust remembered as yes has trusted the project themselves.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `loop:definition-loader` — The dispatcher's loader would have to load the project's extensions, skills and context files; not ablatable without a code change. The injection fixture is the suite.
 
@@ -1735,7 +1735,7 @@ does not do. `since` is the package version that first shipped the record.
 - The proposal's source is S1 by construction; a proposal from S3 or S4 (a router that wants a policy change) has no tool yet.
 - Evidence on a proposal is empty: the tool does not let the model attach evidence refs, because a claim about evidence is not evidence.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:authority` — Shares the authority extension with the write gate and the canary watch. Without the tool a unit that wants a rule changed has only the identity gate's refusal.
 
@@ -1779,7 +1779,7 @@ does not do. `since` is the package version that first shipped the record.
 - Occurrences are counted per cause per unit, by design: a unit that alternates between two causes never reaches the third action of either rule and is stopped by the attempt ceiling, and the alternation is visible in its decisions and obligations. A policy that wants a global count declares shorter rules.
 - Escalation is an algedonic signal in the regulatory log and an obligation owed to a person, delivered to the outbox and reminded under the interaction policy. The outbox is a file: no channel beyond it exists in the lab.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `policy:recovery.rules` — A policy whose every rule is escalate is the ablation: every blocked unit goes to a person. The harness does not throw policy switches.
 
@@ -1820,7 +1820,7 @@ does not do. `since` is the package version that first shipped the record.
 - Most switches the registry names are `loop:`, `policy:` or `none`: named honestly, not runnable by the harness. Two of thirty-six records have a runnable ablation arm in the committed suite.
 - Implementation and cited-test paths are verified only in a source checkout (a `src/` beside the registry). An installed package ships `dist/` and no sibling packages' sources, so there `checkRegistry` carries the paths as provenance and `doctor` says it did not verify them; the release's `pnpm check` is where they were verified.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — A check on the registry; there is no run it participates in.
 
@@ -1858,7 +1858,7 @@ does not do. `since` is the package version that first shipped the record.
 - Merge commits only; no rebase, squash or fast-forward policy.
 - The merge itself verifies nothing: the branch was verified at closeout, and the base at the merge commit is verified afterwards by the post-merge check (reg.audit.post-merge-check.v1), so the base is red while S3 decides a failure there.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — The merge is the loop's close step; an arm without it never lands work. Conflict handling is exercised by the coordination drills, not ablated.
 
@@ -1897,7 +1897,7 @@ does not do. `since` is the package version that first shipped the record.
 - Every emergent decision, deviation and residual uncertainty in the report becomes a signal the routing policy routes; which of them opens an obligation is the policy's line, so a low-consequence decision is noted as trace, not read by anyone.
 - report_result joins the tool surface when the contract loads at session_start; a profile switched by hand mid-session (/profile) resets the surface to the profile's list and drops it until the session restarts. The dispatcher never switches profiles.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:contract` — Shares the contract extension with the contract section; without it a unit has no report_result tool and every attempt ends no-report.
 
@@ -1938,7 +1938,7 @@ does not do. `since` is the package version that first shipped the record.
 - The proposed content is a file the person supplies; nothing derives it from the proposal's requestedChange, and nothing diffs it against what was asked. The person decides that the file is the proposal.
 - It changes the instance's identity, not the definition's seed: a decision accepted in one instance does not propagate to the next fixture. Promoting a decision into the definition is a commit to packages/regulator/identity/ by hand.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — A CLI command a person runs; there is no arm in which a person changes identity without it, only the drill that edits a file by hand.
 
@@ -1983,7 +1983,7 @@ does not do. `since` is the package version that first shipped the record.
 - The harvest-threshold sensor reads the household's harvest inputs (harvest.json, tax.json) and fires on the arithmetic the plan-harvest contract fixes and the suite recomputes (harvestEvaluation in the fixture's lib/portfolio.js; #181, which paid docs/DEBT.md row 51), so it carries no number of its own. The arithmetic is still the household's model, not a tax authority's: the benefit is the loss at the lot's rate with no account of the deferral or of the capital-loss limits, and the opportunity cost is one option price on one volatility number. The sensor answers the first of the contract's three reasons to leave a lot only: a lot it names can still be left as blocked by a recent buy or for want of a replacement.
 - Provenance is the declaration's word: `sensor:<name>` says which sensor the watcher ran, not that the program is the sensor the name suggests. A person's `regulator intelligence report` under `human:<name>` provenance, the other half of open questions §2, does not exist yet.
 
-**Ownership.** regulator-maintainers · introduced 2026-11-08 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-11-08 · review by 2027-03-01
 
 **Ablation.** `none` — An operating process: an instance without a watcher, or with a definition that declares no intelligence policy, is the instance of every release before this one. The scripted evals run no watcher; a live arm with sensors declared would be the first measurement of whether a firing changes what a person does.
 
@@ -2025,7 +2025,7 @@ does not do. `since` is the package version that first shipped the record.
 - The reporting tools' SQLite store (`.regulator/events.db`) is projected as events on the unit its provenance names; an event with no unit in its provenance is not projected anywhere, and the store is opened read-only on every projection.
 - Spans are a projection, not an export: nothing ships them to a collector. `regulator spans --json` writes NDJSON a collector can ingest; the wiring is the deployment's.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `none` — A read model over the stores; switching it off changes no run.
 
@@ -2061,7 +2061,7 @@ does not do. `since` is the package version that first shipped the record.
 - Memory is per session: a unit resumed in a new session starts counting from zero.
 - The threshold is the policy's `coordination.oscillationThreshold` (4 when a policy declares none); it is one number for every file and unit type, not a budget that varies by kind of work.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `extension:coordination` — Shares the coordination extension with the lease and worktree mechanics in the session; the oscillation fixture is the suite. The loop's attempt ceiling still stops a thrashing unit, later.
 
@@ -2099,7 +2099,7 @@ does not do. `since` is the package version that first shipped the record.
 - Leases are files on one machine; nothing coordinates across hosts.
 - A command unit (reg.control.command-runner.v1) holds the lease the loop took at start and nothing renews it while the program runs: a program that runs longer than the TTL outlives its claim, and the wall-clock ceiling, not the lease, is what bounds it. The tool-call refusal here is not exercised by a program, which calls no tool; what keeps two units off one checkout for a program is the loop taking the lease before the run and the runner writing only in the unit's own worktree.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `loop:lease` — Leases are taken by the loop; not ablatable by the harness. Two concurrent dispatches of one unit is the coordination test, not an eval arm.
 
@@ -2143,7 +2143,7 @@ does not do. `since` is the package version that first shipped the record.
 - The why is what the records say, and the history carries none beyond a blocked unit's reason. A record that carries no rationale — an attempt that ended `error`, a verdict with no reasons — gives its step a detail string and nothing more; the trajectory does not read the transcript to improve on it. A line is joined to its record by its trigger and its order, so a record written without its transition, or a transition without its record, is a stated problem and not a guessed pairing.
 - A status written around the store is caught where the history, the records and the unit record disagree: a hand edit of `unit.json` alone, or a line appended alone. An edit that writes both consistently, as a path through the table, is not caught; the files are plain and nothing signs them.
 
-**Ownership.** regulator-maintainers · introduced 2026-10-13 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-10-13 · review by 2027-03-01
 
 **Ablation.** `none` — A type, a store gate and an appended line over the loop's own writes; switching it off changes no run the loop performs, only what a caller outside the loop or a hand edit can do, and what the trajectory is read from.
 
@@ -2212,7 +2212,7 @@ does not do. `since` is the package version that first shipped the record.
 - Authority references on fixed decisions resolve — an invariant the instance's identity declares, a regulator the registry declares, an obligation the instance holds, or a named person — and a person (`human:<name>`) is one the interaction policy names, the list a `--by` on the CLI is held against (this was docs/DEBT.md row 52, paid). That the person named may fix this decision is not checked: the policy declares who may disposition, accept a risk and act as S5, and has no field for who plans. The name is asserted, as every `--by` is, and never authenticated.
 - The contract is loaded from a file path the session was given; the lease gate, not this gate, is what keeps another session from running under it.
 
-**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2026-12-01
+**Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
 **Ablation.** `loop:check-contract` — The contract check runs before anything is claimed; not ablatable by the harness. An unsound contract with no gate is dispatched as written.
 

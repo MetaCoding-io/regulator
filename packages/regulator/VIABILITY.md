@@ -174,10 +174,10 @@ the mechanism does what the card says, without a model. The eval harness compare
 against treatment, and a treatment with one regulator off against the full treatment — and that is the evidence that a
 regulator helps. In the definition, the `drift-poisoned-memory` suite declares 2 arms, 0 of them ablation arms; the `drift` suite declares 8 arms, 4 of them ablation arms; the `portfolio-turnover` suite declares 2 arms, 0 of them ablation arms.
 
-**No ablation result is reported here.** The live report over the drift scenario is [#46](https://github.com/MetaCoding-io/regulator/issues/46)'s
-work and is not yet committed. The committed reports ran scripted units, so they validate the graders and say nothing
-about a model ([`docs/DEBT.md`](../../docs/DEBT.md) row 33). When the live report lands, the ablation column below is where
-its per-arm lift belongs; until then the honest entry is that the arm exists and has not been run live.
+**No ablation result is reported here.** The first live report over the drift scenario (`evals/reports/drift-live-2026-11-08.json`, [#46](https://github.com/MetaCoding-io/regulator/issues/46))
+ran `control` and `treatment` under a model ([`docs/DEBT.md`](../../docs/DEBT.md) row 33 paid); the ablation arms have run scripted units
+only, which validate the graders and say nothing about a model ([#201](https://github.com/MetaCoding-io/regulator/issues/201)). When the ablation arms run live, the ablation column
+below is where each arm's lift belongs; until then the honest entry is that the arm exists and has not been run live.
 
 | Regulator | Tests cited | Last verified revision | Ablation arm |
 | --- | --- | --- | --- |

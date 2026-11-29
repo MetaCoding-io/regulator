@@ -114,9 +114,9 @@ test("enforcement points are typed (#76): a record whose point is not in the clo
 test("an overdue review date fails the registry check (lesson 15): every record carries one, and CI reads it", async () => {
   const fine = await checkRegistry(registryDir, labRoot, { today: "2026-09-22" });
   assert.deepEqual(fine.problems, []);
-  const late = await checkRegistry(registryDir, labRoot, { today: "2027-01-01" });
+  const late = await checkRegistry(registryDir, labRoot, { today: "2027-04-01" });
   assert.equal(late.problems.length, late.records.filter((r) => r.status === "active").length, "every active record is overdue by then; the retired one is history");
-  assert.match(late.problems[0]!.message, /^review overdue since 2026-12-01: review the record, then move ownership\.reviewBy or retire it$/);
+  assert.match(late.problems[0]!.message, /^review overdue since 2027-03-01: review the record, then move ownership\.reviewBy or retire it$/);
 });
 
 test("the committed definition passes the definition check: profiles, workload, policies and identity validate and resolve", async () => {
