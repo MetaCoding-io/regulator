@@ -29,7 +29,7 @@
     "Expiry is the unit's estimate. The router notes intelligence that has already expired when it is routed; a signal that expires while an obligation it opened is still open is re-raised once, as an advisory obligation, by the watcher's tick (`sensor-intake`, #123) — so nothing says so in an instance whose watcher is not running, and the advisory releases nothing by itself.",
     "One question per contract by convention, not by mechanism: a research unit may call the tool as often as it likes within its budget."
   ],
-  "ownership": { "owner": "regulator-maintainers", "introduced": "2026-09-22", "reviewBy": "2026-12-01" },
+  "ownership": { "owner": "regulator-maintainers", "introduced": "2026-09-22", "reviewBy": "2027-03-01" },
   "ablation": {"switch": "extension:intelligence", "note": "A live arm without the intelligence extension has no research unit that can report; the router has nothing to hold units on."},
   "retirement": {"condition": "S4 has its second intake since #123 (`sensor-intake`, scheduled programs and globs declared in the definition). Retire this tool when its share of intelligence signals falls below what a person would read."},
   "introducedIn": "0.1.0"

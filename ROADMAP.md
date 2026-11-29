@@ -39,8 +39,8 @@ measured ones and closes the debt that a card's own retirement condition points 
 | Figures: the sequence view — lanes from `ENFORCEMENT_POINTS`' `where`, every regulator as a gate at its point, coloured by level and marked by limitation, a recorded unit as the first overlay ([open questions §1](docs/research/2026-09-25-open-questions.md#1-the-control-room-should-show-how-the-declared-system-connects), refined 2026-11-08; [LearnHarness note](docs/research/2026-11-08-learnharness-explainer-and-control-room.md) §6) | — | [#171](https://github.com/MetaCoding-io/regulator/issues/171) |
 
 0.2 is done when the live report is committed, every row above is struck or moved to
-"not planned" with a reason, and `regulator review --due` is clean at the first review
-date (2026-12-01).
+"not planned" with a reason, and `regulator review --due` is clean (first review run
+completed 2026-11-29; next review date 2027-03-01).
 
 ## 0.3 — Community
 

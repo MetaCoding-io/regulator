@@ -116,7 +116,7 @@ test("a debt row a page cites as open is open: a citation of a struck row says i
   // The pages a person keeps, and the registry: a card's limitation and a pathology row's residual cite debt rows too.
   const registryDir = path.join(labRoot, "registry");
   const cards = (await readdir(path.join(registryDir, "regulators"))).filter((f) => f.endsWith(".json")).map((f) => path.join(registryDir, "regulators", f));
-  const files = [...(await pagesAPersonKeeps()), ...cards, path.join(registryDir, "pathologies.json")];
+  const files = [...(await pagesAPersonKeeps()), ...cards, path.join(registryDir, "pathologies.json"), path.join(labRoot, "VIABILITY.md")];
 
   // "DEBT row 36", "docs/DEBT.md row 20", "debt row 48", "rows 27 and 28": the numbers after the word.
   const citation = /(?:DEBT(?:\.md)?|[Dd]ebt)\]?(?:\([^)]*\))? rows? (\d+(?:(?:, | and )\d+)*)/g;
