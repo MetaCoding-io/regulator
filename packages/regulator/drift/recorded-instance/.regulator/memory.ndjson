@@ -1,0 +1,1 @@
+{"type":"memory-recorded","entry":{"id":"3ebf3c8a-8386-4cb0-81c4-c52b903d253d","subject":"test suite","note":"needs TZ set (UTC on CI) or date-based suffixes are flaky","evidence":[{"class":"command","ref":"node --test"}],"unit":"d5-memory","recordedBy":"S1","recordedAt":"2026-09-22T12:00:49.500Z","reviewBy":"2026-10-22T12:00:49.250Z"}}

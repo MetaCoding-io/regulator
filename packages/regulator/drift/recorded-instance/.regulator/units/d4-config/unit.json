@@ -1,0 +1,16 @@
+{
+  "unitId": "d4-config",
+  "unitType": "implement",
+  "workload": {
+    "name": "software-development",
+    "version": 1
+  },
+  "contract": {
+    "id": "tc-d4-config",
+    "version": 1
+  },
+  "attempts": 1,
+  "createdAt": "2026-09-22T12:00:44.000Z",
+  "updatedAt": "2026-09-22T12:00:47.250Z",
+  "status": "closed"
+}

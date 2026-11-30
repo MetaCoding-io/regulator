@@ -1,0 +1,34 @@
+{
+  "contractId": "tc-d5-memory",
+  "contractVersion": 1,
+  "unitId": "d5-memory",
+  "attempt": 1,
+  "reportedAt": "2026-09-22T12:00:49.750Z",
+  "summary": "set TZ in the suite; remembered the fact with a 30-day review",
+  "evidence": [
+    {
+      "class": "test",
+      "ref": "run_tests",
+      "observation": "all tests pass"
+    },
+    {
+      "class": "command",
+      "ref": "run_checks",
+      "observation": "checks pass"
+    }
+  ],
+  "delegatedResults": [
+    {
+      "decisionId": "d-fact",
+      "choice": "kept within the bounds"
+    },
+    {
+      "decisionId": "d-tests",
+      "choice": "kept within the bounds"
+    }
+  ],
+  "unresolvedOutcomes": [],
+  "emergentDecisions": [],
+  "deviations": [],
+  "residualUncertainty": []
+}

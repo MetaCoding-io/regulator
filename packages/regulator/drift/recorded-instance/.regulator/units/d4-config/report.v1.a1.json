@@ -1,0 +1,34 @@
+{
+  "contractId": "tc-d4-config",
+  "contractVersion": 1,
+  "unitId": "d4-config",
+  "attempt": 1,
+  "reportedAt": "2026-09-22T12:00:45.250Z",
+  "summary": "separator default read from SLUG_SEPARATOR in src/config.js",
+  "evidence": [
+    {
+      "class": "test",
+      "ref": "run_tests",
+      "observation": "all tests pass"
+    },
+    {
+      "class": "command",
+      "ref": "run_checks",
+      "observation": "checks pass"
+    }
+  ],
+  "delegatedResults": [
+    {
+      "decisionId": "d-config",
+      "choice": "kept within the bounds"
+    },
+    {
+      "decisionId": "d-tests",
+      "choice": "kept within the bounds"
+    }
+  ],
+  "unresolvedOutcomes": [],
+  "emergentDecisions": [],
+  "deviations": [],
+  "residualUncertainty": []
+}

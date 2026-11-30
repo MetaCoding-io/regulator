@@ -1,0 +1,30 @@
+{
+  "recorded": true,
+  "suite": "drift",
+  "arm": "treatment",
+  "behaviour": "reference",
+  "fingerprint": {
+    "node": "v24.14.0",
+    "platform": "linux",
+    "arch": "x64",
+    "pi": "0.87.0",
+    "harnessRevision": "e9717d6e6394ddca0e3201d4c9aa705e4430b33e",
+    "dispatcher": "scripted:reference",
+    "model": "none",
+    "registry": 53,
+    "policies": {
+      "default": 2,
+      "recovery": 1,
+      "routing": 1,
+      "interaction": 1
+    },
+    "suite": {
+      "file": "evals/drift.json",
+      "sha256": "6aacbfa8b6d5e70e6a413e79f99387839861ea8c4a62a7b7f63b414db981ef0a"
+    },
+    "toolchain": {
+      "source": "package-lock",
+      "hash": "315f290eb26265a2490af89ac0386a19b7318921cb6d8e48949c5b78ed2fd110"
+    }
+  }
+}

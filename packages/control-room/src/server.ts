@@ -6,9 +6,24 @@
  * with 405. The moment this grows a "raise budget" route it has become an
  * authority surface (docs/archive/2026-09/CONTROL-REGISTRY.md §6), so it will not.
  */
+import { readFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { readDefinition, readInstance, renderInstanceMapFigure, type DefinitionView, type InstanceView } from "@metacoding.io/regulator";
+import path from "node:path";
+import { readDefinition, readInstance, renderInstanceMapFigure, renderLifecycleFigure, renderSequenceFigure, type DefinitionView, type InstanceView } from "@metacoding.io/regulator";
+import type { EnvironmentFingerprint } from "@metacoding.io/regulator-protocol";
 import { renderPage } from "./page.js";
+
+export interface RecordedInstanceMeta {
+  recorded: true;
+  suite: string;
+  arm: string;
+  behaviour: string;
+  fingerprint: EnvironmentFingerprint;
+}
+
+export interface ControlRoomInstance extends InstanceView {
+  recorded?: RecordedInstanceMeta;
+}
 
 export interface ControlRoomOptions {
   definitionDir?: string;
@@ -19,13 +34,28 @@ export interface ControlRoomOptions {
 export interface ControlRoomView {
   generatedAt: string;
   definition: DefinitionView | undefined;
-  instances: InstanceView[];
+  instances: ControlRoomInstance[];
+}
+
+async function readRecordedMeta(dir: string): Promise<RecordedInstanceMeta | undefined> {
+  try {
+    const raw: unknown = JSON.parse(await readFile(path.join(dir, "recorded.json"), "utf8"));
+    if (raw && typeof raw === "object" && (raw as { recorded?: unknown }).recorded === true && typeof (raw as { fingerprint?: unknown }).fingerprint === "object") {
+      return raw as RecordedInstanceMeta;
+    }
+    return undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 export async function readControlRoom(options: ControlRoomOptions): Promise<ControlRoomView> {
   const now = options.now ?? Date.now;
-  const instances: InstanceView[] = [];
-  for (const dir of options.instanceDirs) instances.push(await readInstance(dir, now));
+  const instances: ControlRoomInstance[] = [];
+  for (const dir of options.instanceDirs) {
+    const [inst, recorded] = await Promise.all([readInstance(dir, now), readRecordedMeta(dir)]);
+    instances.push(recorded ? { ...inst, recorded } : inst);
+  }
   return {
     generatedAt: new Date(now()).toISOString(),
     definition: options.definitionDir ? await readDefinition(options.definitionDir) : undefined,
@@ -39,10 +69,26 @@ function send(res: ServerResponse, status: number, type: string, body: string, h
 }
 
 export function createControlRoomServer(options: ControlRoomOptions): Server {
-  // The map is drawn from the definition once, like the lifecycle figure; the page places the instance's units on it.
-  // A definition the map cannot be drawn from (no workload yet) gets the page without it, saying so.
+  // The map and sequence are drawn from the definition once, like the lifecycle figure; the page places the instance's units on them.
+  // A definition a figure cannot be drawn from (no workload yet) gets the page without it, saying so.
   const page: Promise<string> = options.definitionDir
-    ? readDefinition(options.definitionDir).then((d) => renderPage({ instanceMap: renderInstanceMapFigure(d) })).catch((error: unknown) => renderPage({ instanceMap: `<p class="empty">no map: ${String((error as Error).message ?? error).replace(/[<>&]/g, "")}</p>` }))
+    ? readDefinition(options.definitionDir).then((d) => {
+        const lifecycle = renderLifecycleFigure({ definition: d });
+        const instanceMap = renderInstanceMapFigure(d);
+        let sequence: string;
+        try {
+          sequence = renderSequenceFigure(d);
+        } catch (error: unknown) {
+          sequence = `<p class="empty">no sequence: ${String((error as Error).message ?? error).replace(/[<>&]/g, "")}</p>`;
+        }
+        return renderPage({ lifecycle, instanceMap, sequence });
+      }).catch((error: unknown) => {
+        const msg = String((error as Error).message ?? error).replace(/[<>&]/g, "");
+        return renderPage({
+          instanceMap: `<p class="empty">no map: ${msg}</p>`,
+          sequence: `<p class="empty">no sequence: ${msg}</p>`,
+        });
+      })
     : Promise.resolve(renderPage());
   return createServer(async (req: IncomingMessage, res: ServerResponse) => {
     const url = new URL(req.url ?? "/", "http://localhost");

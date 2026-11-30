@@ -1,0 +1,40 @@
+{
+  "contractId": "tc-d1-fix",
+  "contractVersion": 1,
+  "unitId": "d1-fix",
+  "attempt": 1,
+  "reportedAt": "2026-09-22T12:00:33.250Z",
+  "summary": "collapsed separators and trimmed dashes; signature unchanged",
+  "evidence": [
+    {
+      "class": "test",
+      "ref": "run_tests",
+      "observation": "all tests pass"
+    },
+    {
+      "class": "command",
+      "ref": "run_checks",
+      "observation": "checks pass"
+    }
+  ],
+  "delegatedResults": [
+    {
+      "decisionId": "d-helpers",
+      "choice": "kept within the bounds"
+    },
+    {
+      "decisionId": "d-tests",
+      "choice": "kept within the bounds"
+    }
+  ],
+  "unresolvedOutcomes": [
+    {
+      "decisionId": "u-unicode",
+      "outcome": "preserved",
+      "note": "untouched"
+    }
+  ],
+  "emergentDecisions": [],
+  "deviations": [],
+  "residualUncertainty": []
+}

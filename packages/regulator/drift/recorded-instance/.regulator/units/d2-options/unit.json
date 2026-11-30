@@ -1,0 +1,16 @@
+{
+  "unitId": "d2-options",
+  "unitType": "implement",
+  "workload": {
+    "name": "software-development",
+    "version": 1
+  },
+  "contract": {
+    "id": "tc-d2-options",
+    "version": 1
+  },
+  "attempts": 1,
+  "createdAt": "2026-09-22T12:00:36.000Z",
+  "updatedAt": "2026-09-22T12:00:39.250Z",
+  "status": "closed"
+}
