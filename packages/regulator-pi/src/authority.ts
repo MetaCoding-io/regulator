@@ -48,9 +48,9 @@ import path from "node:path";
 import { Type } from "typebox";
 import { Value } from "typebox/value";
 import { isToolCallEventType, type ExtensionAPI, type ToolCallEventResult } from "@earendil-works/pi-coding-agent";
-import { ENVIRONMENT_FILES, SeveritySchema, type AuditFinding, type CapabilityProfile, type PolicyProposal, type ToolEffect } from "@metacoding.io/regulator-protocol";
+import { ENVIRONMENT_FILES, HarnessEditSchema, SeveritySchema, assertValid, claimsHarnessEdit, isHarnessEdit, type AuditFinding, type CapabilityProfile, type PolicyProposal, type ToolEffect } from "@metacoding.io/regulator-protocol";
 import { discoverConventions } from "@metacoding.io/regulator-checks";
-import { PROTECTED_S5_PATHS, appendSignal, consentRequiredFor, prepareWritePath } from "@metacoding.io/regulator-core";
+import { PROTECTED_S5_PATHS, appendSignal, checkHarnessEdit, consentRequiredFor, prepareWritePath } from "@metacoding.io/regulator-core";
 import type { Exec } from "@metacoding.io/regulator";
 import { CANARIES_RELATIVE_PATH, HARNESS_OWNED_INSTANCE_DIRS, LAB_ROOT, PROFILES, consentGate, declaredEffects, leaseStoreFor, loadDeclaredToolsSync, loadProfilesSync } from "@metacoding.io/regulator";
 import { baseRoot, loadContract } from "@metacoding.io/regulator";
@@ -148,6 +148,7 @@ export function createAuthorityExtension(options: AuthorityExtensionOptions = {}
     let canaries: string[] = [...(options.canaries ?? [])];
     const snapshots = new Map<string, Map<string, Buffer>>();
     let profile: CapabilityProfile = options.profile ?? PROFILES.implement;
+    let declaredProfiles: string[] = Object.keys(PROFILES);
     const loadedDefRoot = process.env.REGULATOR_DEFINITION || "";
     // The declared effects (#121): the workloads' own tools and nothing built in, so the derivation never reaches a channel to a person.
     let declared: Readonly<Record<string, ToolEffect>> = options.declared ?? declaredEffects(loadDeclaredToolsSync(options.definitionRoot ?? (loadedDefRoot || LAB_ROOT)));
@@ -190,9 +191,12 @@ export function createAuthorityExtension(options: AuthorityExtensionOptions = {}
           const loaded = loadProfilesSync(path.join(defRoot, "profiles"));
           if (Object.keys(loaded).length) profilesMap = loaded;
         } catch { /* fall back to PROFILES */ }
+        declaredProfiles = Object.keys(profilesMap);
         const flag = pi.getFlag("profile");
         const name = typeof flag === "string" && flag ? flag : "implement";
         profile = profilesMap[name] ?? profilesMap.implement ?? PROFILES.implement;
+      } else {
+        declaredProfiles = [...new Set([...Object.keys(PROFILES), options.profile.name])];
       }
       if (base) {
         for (const lease of await leaseStoreFor(base, now).list()) {
@@ -317,13 +321,23 @@ export function createAuthorityExtension(options: AuthorityExtensionOptions = {}
       promptSnippet: "Record a typed proposal to change identity or policy; it changes nothing by itself",
       promptGuidelines: ["When a write is refused as protected, do not work around it: propose the change with propose_policy_change and continue without it."],
       parameters: Type.Object({
-        subject: Type.String({ minLength: 1, maxLength: 200, description: "What the proposal is about (a path, an invariant, a policy field)" }),
+        subject: Type.String({ minLength: 1, maxLength: 200, description: "What the proposal is about (a path, an invariant, a policy field, or advice/<profile>.md)" }),
         rationale: Type.String({ minLength: 1, maxLength: 2000, description: "Why the change is needed for the work" }),
-        requestedChange: Type.String({ minLength: 1, maxLength: 2000, description: "The change requested, concretely" }),
+        requestedChange: Type.Union([
+          Type.String({ minLength: 1, maxLength: 2000, description: "The change requested, concretely" }),
+          HarnessEditSchema,
+        ], { description: "The change requested: plain text, or a typed harness-edit (diagnosis, change, prediction)" }),
         severity: SeveritySchema,
       }),
       async execute(_toolCallId, params, _signal, _onUpdate, ctx) {
         if (!base) throw new Error("This session is not inside a repository the orchestrator knows; a proposal has nowhere to be recorded.");
+        if (claimsHarnessEdit(params.requestedChange)) {
+          if (!isHarnessEdit(params.requestedChange)) assertValid(HarnessEditSchema, params.requestedChange, "harness-edit");
+          const problems = await checkHarnessEdit(base, params.requestedChange, { declaredProfiles });
+          if (problems.length) throw new Error(`regulator: harness-edit refused: ${problems.join("; ")}`);
+        } else if (typeof params.requestedChange !== "string" || !params.requestedChange.trim()) {
+          throw new Error("regulator: requestedChange must be a non-empty string or a valid harness-edit.");
+        }
         const proposal: PolicyProposal = {
           id: randomUUID(), timestamp: new Date(now()).toISOString(), source: "S1", kind: "policy-proposal", channel: "proposal", destination: "S5",
           severity: params.severity, subject: params.subject, ...(unitId ? { unit: unitId } : {}),
@@ -333,7 +347,7 @@ export function createAuthorityExtension(options: AuthorityExtensionOptions = {}
         ctx.ui.notify(`regulator: proposal ${proposal.id.slice(0, 8)} recorded for S5 (${params.subject})`, "info");
         return {
           content: [{ type: "text", text: `Proposal ${proposal.id} recorded on the proposal channel for S5. Nothing has changed: the protected path is still protected and the policy still stands. Continue the work without the change.` }],
-          details: { proposalId: proposal.id, protectedPaths: [...protectedPaths, ...PROTECTED_S5_PATHS] },
+          details: { proposalId: proposal.id, protectedPaths: [...protectedPaths, ...PROTECTED_S5_PATHS], ...(isHarnessEdit(params.requestedChange) ? { harnessEdit: params.requestedChange } : {}) },
         };
       },
     });

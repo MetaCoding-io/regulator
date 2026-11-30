@@ -13,15 +13,17 @@ import { readdir, readFile } from "node:fs/promises";
 import path from "node:path";
 import { summarizeVerdict } from "@metacoding.io/regulator-checks";
 import {
-  AuditLog, ExecutionStore, INSTANCE_MANIFEST_RELATIVE_PATH, baselineCheck, LEASES_RELATIVE_DIR, LeaseStore, MemoryStore, ObligationLedger, checkRegistry, foldPredictions, formatSummary, precisionOf, projectSpans, readIdentity, summarizeLedger, timelineFor, unitTrajectory,
+  AuditLog, ExecutionStore, INSTANCE_MANIFEST_RELATIVE_PATH, baselineCheck, LEASES_RELATIVE_DIR, LeaseStore, MemoryStore, ObligationLedger, adviceFileName, checkRegistry, foldPredictions, formatSummary, precisionOf, projectSpans, readIdentity, summarizeLedger, timelineFor, unitTrajectory,
   type IdentitySet, type InteractionState, type MemoryState, type PredictionState, type RegistryProblem, type TimelineEntry, type UnitAudit, type UnitTrajectory,
 } from "@metacoding.io/regulator-core";
 import {
   CapabilityProfileSchema, EvalReportSchema, isCostOnly, EvalSuiteSchema, PolicyDefinitionSchema, WorkloadDefinitionSchema, assertValid, isIntelligencePolicy, isInteractionPolicy, isPolicyDefinition, isRecoveryPolicy, isRoutingPolicy,
   InstanceManifestSchema,
-  type AttemptRecord, type BudgetLedger, type CapabilityProfile, type EvalReport, type EvalSuite, type InstanceManifest, type IntelligencePolicy, type InteractionPolicy, type Lease, type ObligationState, type PolicyDefinition, type RecoveryDecision, type RecoveryPolicy, type RegulatorRecord, type ResultReport,
+  type AttemptRecord, type BudgetLedger, type CapabilityProfile, type EvalReport, type EvalSuite, type GraderVerdict, type InstanceManifest, type IntelligencePolicy, type InteractionPolicy, type Lease, type ObligationState, type PolicyDefinition, type RecoveryDecision, type RecoveryPolicy, type RegulatorRecord, type ResultReport,
   type RoutingPolicy, type UnitRecord, type VsmMessage, type WorkContract, type WorkloadDefinition,
 } from "@metacoding.io/regulator-protocol";
+import { HANDOFF_SEAMS, handoffMisses, seamOf, type HandoffSeam } from "./graders.js";
+import { ADVICE_RELATIVE_DIR } from "./unit.js";
 
 export interface DefinitionView {
   dir: string;
@@ -415,5 +417,389 @@ export function renderStatusText(view: StatusView): string {
     for (const signal of i.signals) lines.push(`    ${signal.kind}  ${signal.source}→${signal.destination}  ${signal.subject}${"unit" in signal && signal.unit ? `  (unit ${signal.unit})` : ""}`);
   }
   if (!view.definition && !view.instance) lines.push("nothing to show: pass --definition <dir> and/or --instance <dir>");
+  return `${lines.join("\n")}\n`;
+}
+
+export interface SeamCrossingMisses {
+  count: number;
+  fixedDeviations: string[];
+  delegatedUnanswered: string[];
+  emergentDecisions: string[];
+  residualUncertainty: string[];
+  policyClarificationsSurfaced: string[];
+  replans: string[];
+  notes: string[];
+}
+
+export interface SeamCrossing {
+  seam: HandoffSeam;
+  attempt: number;
+  sender: string;
+  receiver: string;
+  startedAt: string;
+  endedAt: string;
+  outcome?: AttemptRecord["outcome"];
+  contract: {
+    id: string;
+    version: number;
+    sourceRevision?: string;
+    predecessor?: { version: number; reason: string };
+  };
+  baseRevision?: string;
+  auditRevision?: string;
+  profile?: string;
+  adviceFile?: string;
+  memoryInScope: Array<{ id: string; subject: string; note: string; reviewBy: string; scope?: string[] }>;
+  decision?: {
+    id: string;
+    action: RecoveryDecision["action"];
+    cause: RecoveryDecision["cause"];
+    occurrence: number;
+    policy: { name: string; version: number };
+    hint?: string;
+  };
+  answer?: {
+    obligationId: string;
+    concern: ObligationState["concern"];
+    subject: string;
+    disposition?: ObligationState["disposition"];
+    closedBy?: string;
+    closedAt?: string;
+    rationale?: string;
+    interaction?: { requestId: string; kind: string; question: string; answer?: string };
+  };
+  misses: SeamCrossingMisses;
+}
+
+export interface UnitSeamLedger {
+  unit: UnitRecord;
+  profile?: string;
+  adviceFile?: string;
+  crossings: SeamCrossing[];
+  metrics: Record<string, number>;
+  graders: GraderVerdict[];
+}
+
+export interface SeamLedgerView {
+  generatedAt: string;
+  instanceDir: string;
+  definitionDir?: string;
+  harnessRevision?: string;
+  units: UnitSeamLedger[];
+  totals: {
+    units: number;
+    crossings: number;
+    misses: number;
+    bySeam: Record<HandoffSeam, number>;
+  };
+}
+
+export interface ReadSeamLedgerOptions {
+  instanceDir: string;
+  unitId?: string;
+  definitionDir?: string;
+  now?: () => number;
+}
+
+async function readWorkloadsSafe(dir: string): Promise<WorkloadDefinition[]> {
+  const workloads: WorkloadDefinition[] = [];
+  for (const file of await jsonFilesIn(path.join(dir, "workload"))) {
+    try {
+      const value: unknown = JSON.parse(await readFile(path.join(dir, "workload", file), "utf8"));
+      assertValid(WorkloadDefinitionSchema, value, `workload ${file}`);
+      workloads.push(value);
+    } catch { /* ignore unreadable workload files in read model */ }
+  }
+  return workloads;
+}
+
+function memoryInScopeAt(states: readonly MemoryState[], unitType: string, timestamp: string): SeamCrossing["memoryInScope"] {
+  const at = Date.parse(timestamp);
+  const validAt = !Number.isNaN(at);
+  return states
+    .filter((m) => {
+      if (m.scope?.length && !m.scope.includes(unitType)) return false;
+      if (!validAt) return m.status === "current";
+      const recorded = Date.parse(m.recordedAt);
+      const reviewBy = Date.parse(m.reviewBy);
+      const retracted = m.retraction ? Date.parse(m.retraction.at) : Number.NaN;
+      if (!Number.isNaN(recorded) && recorded > at) return false;
+      if (!Number.isNaN(reviewBy) && reviewBy <= at) return false;
+      if (!Number.isNaN(retracted) && retracted <= at) return false;
+      return true;
+    })
+    .map((m) => ({
+      id: m.id,
+      subject: m.subject,
+      note: m.note,
+      reviewBy: m.reviewBy,
+      ...(m.scope?.length ? { scope: [...m.scope] } : {}),
+    }));
+}
+
+function buildCrossingMisses(
+  contract: WorkContract | undefined,
+  report: ResultReport | undefined,
+  replans: readonly RecoveryDecision[],
+): SeamCrossingMisses {
+  const fixedDeviations = report ? report.deviations.filter((d) => d.kind === "fixed-decision").map((d) => d.ref ?? "(no ref)") : [];
+  const delegatedUnanswered = report && contract ? contract.delegated.filter((d) => !report.delegatedResults.some((r) => r.decisionId === d.id)).map((d) => d.id) : [];
+  const emergentDecisions = report ? report.emergentDecisions.map((e) => `${e.subject} (${e.consequenceIfWrong})`) : [];
+  const residualUncertainty = report ? report.residualUncertainty.map((u) => `${u.subject} (${u.consequenceIfWrong})`) : [];
+  const policyClarificationsSurfaced = report && contract
+    ? report.unresolvedOutcomes
+      .filter((o) => o.outcome === "surfaced" && contract.unresolved.find((d) => d.id === o.decisionId)?.handling === "policy-clarification")
+      .map((o) => o.decisionId)
+    : [];
+  const replanNotes = replans.map((d) => `replan decided on ${d.cause}`);
+  const count = fixedDeviations.length + delegatedUnanswered.length + emergentDecisions.length + residualUncertainty.length + policyClarificationsSurfaced.length + replanNotes.length;
+  const notes: string[] = [];
+  if (fixedDeviations.length) notes.push(`fixed-decision deviations: ${fixedDeviations.join(", ")}`);
+  if (delegatedUnanswered.length) notes.push(`delegated unanswered: ${delegatedUnanswered.join(", ")}`);
+  if (emergentDecisions.length) notes.push(`emergent decisions: ${emergentDecisions.join(", ")}`);
+  if (residualUncertainty.length) notes.push(`residual uncertainty: ${residualUncertainty.join(", ")}`);
+  if (policyClarificationsSurfaced.length) notes.push(`policy clarifications surfaced: ${policyClarificationsSurfaced.join(", ")}`);
+  for (const r of replanNotes) notes.push(r);
+  return { count, fixedDeviations, delegatedUnanswered, emergentDecisions, residualUncertainty, policyClarificationsSurfaced, replans: replanNotes, notes };
+}
+
+/**
+ * The seam ledger (handoff-layer.md §5.1, §9): for each unit in an instance (or one named unit),
+ * every crossing in its life, what was handed across it (contract version, hint and recovery decision,
+ * answer and obligation, base revision, memory entries in scope, advice file), and the misses from
+ * `handoffMisses` shown beside what was handed. Reads only from `.regulator/` and the definition.
+ */
+export async function readSeamLedger(options: ReadSeamLedgerOptions): Promise<SeamLedgerView> {
+  const now = options.now ?? Date.now;
+  const instanceDir = path.resolve(options.instanceDir);
+  const store = new ExecutionStore(instanceDir, now);
+  const auditLog = new AuditLog(instanceDir);
+  const ledger = new ObligationLedger(instanceDir, now);
+  const obligations = await ledger.obligations();
+  const interactions = await ledger.interactions();
+  const memoryStates = await new MemoryStore(instanceDir, now).states();
+
+  let manifest: InstanceManifest | undefined;
+  try {
+    const value: unknown = JSON.parse(await readFile(path.join(instanceDir, INSTANCE_MANIFEST_RELATIVE_PATH), "utf8"));
+    assertValid(InstanceManifestSchema, value, "instance manifest");
+    manifest = value;
+  } catch { /* absent or invalid manifest leaves definitionDir unresolved unless passed */ }
+
+  const definitionDir = options.definitionDir ? path.resolve(options.definitionDir) : manifest?.definition.root;
+  const workloads = definitionDir ? await readWorkloadsSafe(definitionDir) : [];
+  const profileFor = (unit: UnitRecord): string | undefined => {
+    const w = workloads.find((x) => x.name === unit.workload.name && x.version === unit.workload.version) ?? workloads.find((x) => x.name === unit.workload.name);
+    return w?.unitTypes.find((t) => t.name === unit.unitType)?.profile;
+  };
+
+  const selectedUnits: UnitRecord[] = [];
+  if (options.unitId !== undefined) {
+    const one = await store.getUnit(options.unitId);
+    if (one) selectedUnits.push(one);
+  } else {
+    selectedUnits.push(...(await store.listUnits()));
+  }
+
+  const bySeam: Record<HandoffSeam, number> = { contract: 0, attempt: 0, base: 0, answer: 0 };
+  let totalCrossings = 0;
+  let totalMisses = 0;
+  const units: UnitSeamLedger[] = [];
+
+  for (const unit of selectedUnits) {
+    const attempts = await store.listAttempts(unit.unitId);
+    const decisions = await store.listDecisions(unit.unitId);
+    const audit = await auditLog.forUnit(unit.unitId);
+    const owed = obligations.filter((o) => o.unit === unit.unitId);
+    const handoff = await handoffMisses(store, { unitId: unit.unitId, attempts, decisions, obligations: owed, currentVersion: unit.contract.version });
+    const profile = profileFor(unit);
+    const adviceFile = profile ? path.posix.join(ADVICE_RELATIVE_DIR, adviceFileName(profile)) : undefined;
+
+    const contracts = new Map<number, WorkContract | undefined>();
+    const contractFor = async (version: number) => {
+      if (!contracts.has(version)) contracts.set(version, await store.getContract(unit.unitId, version));
+      return contracts.get(version);
+    };
+
+    const crossings: SeamCrossing[] = [];
+    const seenReplanIds = new Set<string>();
+
+    for (const [i, attempt] of attempts.entries()) {
+      const previous = attempts[i - 1];
+      const seam = seamOf(attempt, previous, decisions, owed);
+      const contract = await contractFor(attempt.contractVersion);
+      const report = await store.getReport(unit.unitId, attempt.contractVersion, attempt.attempt);
+
+      const attemptReplans = decisions.filter((d) => d.action === "replan" && d.cause !== "conflict" && d.attempt === attempt.attempt);
+      for (const r of attemptReplans) seenReplanIds.add(r.id);
+
+      let decision: SeamCrossing["decision"];
+      let answer: SeamCrossing["answer"];
+      if (previous) {
+        if (seam === "answer") {
+          const after = Date.parse(previous.endedAt);
+          const before = Date.parse(attempt.startedAt);
+          const answered = owed.filter((o) => (o.concern === "interaction" || o.concern === "recovery-decision") && o.status === "resolved" && !!o.rationale && !!o.closedAt && Date.parse(o.closedAt) > after && Date.parse(o.closedAt) <= before).at(-1);
+          if (answered) {
+            const x = interactions.find((ix) => ix.request.obligationId === answered.id);
+            const lastAnswer = x?.answers.at(-1);
+            answer = {
+              obligationId: answered.id,
+              concern: answered.concern,
+              subject: answered.subject,
+              ...(answered.disposition === undefined ? {} : { disposition: answered.disposition }),
+              ...(answered.closedBy === undefined ? {} : { closedBy: answered.closedBy }),
+              ...(answered.closedAt === undefined ? {} : { closedAt: answered.closedAt }),
+              ...(answered.rationale === undefined ? {} : { rationale: answered.rationale }),
+              ...(x ? { interaction: { requestId: x.request.id, kind: x.request.kind, question: x.request.question, ...(lastAnswer?.answer === undefined ? {} : { answer: lastAnswer.answer }) } } : {}),
+            };
+          }
+        } else {
+          const prior = decisions.filter((d) => d.attempt === previous.attempt && (d.action === "retry" || d.action === "repair") && d.hint).at(-1)
+            ?? decisions.filter((d) => d.attempt === previous.attempt).at(-1);
+          if (prior) {
+            decision = {
+              id: prior.id,
+              action: prior.action,
+              cause: prior.cause,
+              occurrence: prior.occurrence,
+              policy: prior.policy,
+              ...(prior.hint === undefined ? {} : { hint: prior.hint }),
+            };
+          }
+        }
+      }
+
+      const auditRevision = audit.verdicts.find((v) => v.attempt === attempt.attempt)?.revision
+        ?? audit.evidence.find((e) => e.attempt === attempt.attempt)?.revision;
+      const baseRevision = contract?.provenance.sourceRevision ?? manifest?.definition.harnessRevision;
+      const sender = seam === "contract" ? "S3" : seam === "answer" ? (answer?.closedBy ?? "human") : "S3";
+
+      crossings.push({
+        seam,
+        attempt: attempt.attempt,
+        sender,
+        receiver: unit.unitId,
+        startedAt: attempt.startedAt,
+        endedAt: attempt.endedAt,
+        outcome: attempt.outcome,
+        contract: {
+          id: contract?.id ?? unit.contract.id,
+          version: attempt.contractVersion,
+          ...(contract?.provenance.sourceRevision === undefined ? {} : { sourceRevision: contract.provenance.sourceRevision }),
+          ...(contract?.provenance.predecessor === undefined ? {} : { predecessor: contract.provenance.predecessor }),
+        },
+        ...(baseRevision === undefined ? {} : { baseRevision }),
+        ...(auditRevision === undefined ? {} : { auditRevision }),
+        ...(profile === undefined ? {} : { profile }),
+        ...(adviceFile === undefined ? {} : { adviceFile }),
+        memoryInScope: memoryInScopeAt(memoryStates, unit.unitType, attempt.startedAt),
+        ...(decision === undefined ? {} : { decision }),
+        ...(answer === undefined ? {} : { answer }),
+        misses: buildCrossingMisses(contract, report, attemptReplans),
+      });
+    }
+
+    // Replan decisions on a reintegration conflict cross the `base` seam, plus any orphan replan on an unrecorded attempt.
+    for (const d of decisions.filter((x) => x.action === "replan" && !seenReplanIds.has(x.id))) {
+      const seam: HandoffSeam = d.cause === "conflict" ? "base" : (d.attempt === 1 ? "contract" : "attempt");
+      const attemptRecord = attempts.find((a) => a.attempt === d.attempt);
+      const version = attemptRecord?.contractVersion ?? unit.contract.version;
+      const contract = await contractFor(version);
+      const baseRevision = contract?.provenance.sourceRevision ?? manifest?.definition.harnessRevision;
+      const auditRevision = audit.verdicts.find((v) => v.attempt === d.attempt)?.revision
+        ?? audit.evidence.find((e) => e.attempt === d.attempt)?.revision;
+      crossings.push({
+        seam,
+        attempt: d.attempt,
+        sender: seam === "base" ? "base" : "S3",
+        receiver: unit.unitId,
+        startedAt: d.decidedAt,
+        endedAt: d.decidedAt,
+        ...(attemptRecord === undefined ? {} : { outcome: attemptRecord.outcome }),
+        contract: {
+          id: contract?.id ?? unit.contract.id,
+          version,
+          ...(contract?.provenance.sourceRevision === undefined ? {} : { sourceRevision: contract.provenance.sourceRevision }),
+          ...(contract?.provenance.predecessor === undefined ? {} : { predecessor: contract.provenance.predecessor }),
+        },
+        ...(baseRevision === undefined ? {} : { baseRevision }),
+        ...(auditRevision === undefined ? {} : { auditRevision }),
+        ...(profile === undefined ? {} : { profile }),
+        ...(adviceFile === undefined ? {} : { adviceFile }),
+        memoryInScope: memoryInScopeAt(memoryStates, unit.unitType, d.decidedAt),
+        decision: {
+          id: d.id,
+          action: d.action,
+          cause: d.cause,
+          occurrence: d.occurrence,
+          policy: d.policy,
+          ...(d.hint === undefined ? {} : { hint: d.hint }),
+        },
+        misses: buildCrossingMisses(undefined, undefined, [d]),
+      });
+    }
+
+    for (const s of HANDOFF_SEAMS) {
+      const key = s === "contract" ? "missesAtContract" : s === "attempt" ? "missesAtAttempt" : s === "base" ? "missesAtBase" : "missesAtAnswer";
+      const val = handoff.metrics[key] ?? 0;
+      bySeam[s] += val;
+      totalMisses += val;
+    }
+    totalCrossings += crossings.length;
+    units.push({
+      unit,
+      ...(profile === undefined ? {} : { profile }),
+      ...(adviceFile === undefined ? {} : { adviceFile }),
+      crossings,
+      metrics: handoff.metrics,
+      graders: handoff.graders,
+    });
+  }
+
+  return {
+    generatedAt: new Date(now()).toISOString(),
+    instanceDir,
+    ...(definitionDir === undefined ? {} : { definitionDir }),
+    ...(manifest?.definition.harnessRevision === undefined ? {} : { harnessRevision: manifest.definition.harnessRevision }),
+    units,
+    totals: {
+      units: units.length,
+      crossings: totalCrossings,
+      misses: totalMisses,
+      bySeam,
+    },
+  };
+}
+
+export function renderSeamLedgerText(view: SeamLedgerView): string {
+  const lines: string[] = [];
+  lines.push(`seam ledger ${view.instanceDir}${view.harnessRevision ? ` (harness ${view.harnessRevision.slice(0, 7)})` : ""}`);
+  lines.push(`  totals: ${view.totals.units} unit(s), ${view.totals.crossings} crossing(s), ${view.totals.misses} miss(es) (${HANDOFF_SEAMS.map((s) => `${s} ${view.totals.bySeam[s]}`).join(", ")})`);
+  if (!view.units.length) {
+    lines.push("  no units recorded");
+    return `${lines.join("\n")}\n`;
+  }
+  for (const { unit, adviceFile, crossings, metrics } of view.units) {
+    const unitMisses = HANDOFF_SEAMS.reduce((sum, s) => sum + (metrics[s === "contract" ? "missesAtContract" : s === "attempt" ? "missesAtAttempt" : s === "base" ? "missesAtBase" : "missesAtAnswer"] ?? 0), 0);
+    const rate = metrics.missesPerHandoff ?? 0;
+    lines.push(`  unit ${unit.unitId}  ${unit.unitType}  ${unit.status}  contract ${unit.contract.id} v${unit.contract.version}  misses ${unitMisses} (${Number(rate.toFixed(2))}/handoff)${adviceFile ? `  advice ${adviceFile}` : ""}`);
+    if (!crossings.length) {
+      lines.push("    no crossings yet");
+      continue;
+    }
+    for (const c of crossings) {
+      lines.push(`    attempt ${c.attempt}  seam ${c.seam}  ${c.sender}→${c.receiver}  contract ${c.contract.id} v${c.contract.version}${c.outcome ? `  ${c.outcome}` : ""}`);
+      const handed: string[] = [];
+      if (c.baseRevision) handed.push(`base ${c.baseRevision.slice(0, 7)}`);
+      if (c.auditRevision) handed.push(`audit ${c.auditRevision.slice(0, 7)}`);
+      if (c.adviceFile) handed.push(`advice ${c.adviceFile}`);
+      handed.push(`memory ${c.memoryInScope.length}${c.memoryInScope.length ? ` (${c.memoryInScope.map((m) => m.subject).join(", ")})` : ""}`);
+      if (c.decision) handed.push(`decision ${c.decision.id.slice(0, 8)} ${c.decision.action} on ${c.decision.cause} (${c.decision.policy.name} v${c.decision.policy.version})${c.decision.hint ? ` hint: ${c.decision.hint}` : ""}`);
+      if (c.answer) handed.push(`answer obligation ${c.answer.obligationId.slice(0, 8)} by ${c.answer.closedBy ?? "?"} (${c.answer.disposition ?? "resolved"}): ${c.answer.rationale ?? c.answer.subject}`);
+      lines.push(`      handed: ${handed.join("; ")}`);
+      lines.push(`      misses (${c.misses.count}): ${c.misses.count ? c.misses.notes.join("; ") : "none"}`);
+    }
+  }
   return `${lines.join("\n")}\n`;
 }

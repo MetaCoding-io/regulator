@@ -176,7 +176,7 @@ const SEAM_METRIC = { contract: "missesAtContract", attempt: "missesAtAttempt", 
 const SEAM_NAME: Record<HandoffSeam, string> = { contract: "contract to unit", attempt: "attempt to attempt", base: "unit to unit through the base", answer: "person to unit through an answer" };
 
 /** Which seam an attempt was handed its work across, by the same rule the controller uses to choose the hint it carries. */
-function seamOf(attempt: AttemptRecord, previous: AttemptRecord | undefined, decisions: readonly RecoveryDecision[], obligations: readonly ObligationState[]): HandoffSeam {
+export function seamOf(attempt: AttemptRecord, previous: AttemptRecord | undefined, decisions: readonly RecoveryDecision[], obligations: readonly ObligationState[]): HandoffSeam {
   if (!previous) return "contract";
   // driveUnit carries the router's hint for a retry or a repair; only without one does the controller carry an answer.
   if (decisions.some((d) => d.attempt === previous.attempt && (d.action === "retry" || d.action === "repair") && d.hint)) return "attempt";

@@ -5,7 +5,8 @@ import path from "node:path";
 import test from "node:test";
 import { AuditLog, ExecutionStore, LeaseStore, MemoryStore, ObligationLedger, appendSignal } from "@metacoding.io/regulator-core";
 import type { WorkContract } from "@metacoding.io/regulator-protocol";
-import { readDefinition, readStatus, renderStatusText } from "./status.js";
+import { readDefinition, readSeamLedger, readStatus, renderSeamLedgerText, renderStatusText } from "./status.js";
+import { readSeamLedger as readSeamLedgerFromIndex, renderSeamLedgerText as renderSeamLedgerTextFromIndex, seamOf } from "./index.js";
 import { LAB_ROOT } from "./workload.js";
 
 const contract: WorkContract = {
@@ -191,4 +192,197 @@ test("a cost-only report (#201) is not retirement evidence: the lifecycle lists 
   assert.match(text, /eval report drift v4 at [^\n]*scripted:drifter[^\n]*course-lab\n/, "a report whose baseline drifted, on the declared version, carries no label");
   // Comparable only within one suite version (#201 item 11): the first live report ran v1, every regenerated report (the probe among them, #200; regenerated at #49) v4.
   assert.deepEqual(d.reports.map((r, i) => [r.fingerprint.dispatcher, r.suite.version, d.reportsSupersededBy[i]]).filter(([dispatcher]) => dispatcher === "pi" || dispatcher === "scripted:reference"), [["pi", 1, 4], ["scripted:reference", 4, null], ["scripted:reference", 4, null], ["scripted:reference", 4, null]]);
+});
+
+test("seam ledger (handoff-layer.md §5.1, §9): joins contract version, recovery decision & hint, answered obligation & interaction, base/audit revisions, memory in scope, advice file, and misses per seam", async (t) => {
+  const root = await mkdtemp(path.join(tmpdir(), "regulator-seam-ledger-"));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const instance = path.join(root, "instance");
+  await mkdir(path.join(instance, ".regulator"), { recursive: true });
+  await writeFile(path.join(instance, ".regulator", "instance.json"), JSON.stringify({
+    version: 1,
+    definition: { root: LAB_ROOT, name: "regulator", registry: 50, harnessRevision: "def1234567890", pi: "0.87.0" },
+    initializedAt: "2026-11-01T00:00:00.000Z",
+    initializedBy: "alice",
+  }), "utf8");
+
+  let clock = Date.parse("2026-11-10T10:00:00.000Z");
+  const at = (offsetMs: number) => new Date(clock + offsetMs).toISOString();
+  const store = new ExecutionStore(instance, () => clock);
+
+  const unitContract: WorkContract = {
+    kind: "task",
+    id: "tc-seam-1",
+    version: 1,
+    unitId: "u-seam",
+    unitType: "implement",
+    workload: { name: "software-development", version: 1 },
+    objective: "implement feature",
+    constraintRefs: ["INV-001"],
+    fixed: [{ id: "f1", subject: "api", decision: "keep arity 2", authorityRef: "INV-001" }],
+    delegated: [{ id: "d1", subject: "helper", bounds: "under src/" }],
+    unresolved: [{ id: "un1", subject: "cache strategy", reason: "unclear", handling: "policy-clarification" }],
+    expectedEvidence: [],
+    provenance: { createdBy: "S3", createdAt: at(0), sourceRevision: "base1111" },
+  };
+  await store.createUnit(unitContract);
+
+  // Memory entries: one in scope for implement, one scoped to research (excluded), one expired before attempt 2, one retracted before attempt 3.
+  const mem1 = new MemoryStore(instance, () => clock + 500);
+  const mShared = await mem1.record({ subject: "node-flags", note: "needs --experimental", evidence: [], recordedBy: "alice", reviewBy: at(10 * 86_400_000) });
+  const mImplShort = await mem1.record({ subject: "short-lived", note: "temp env note", evidence: [], scope: ["implement"], recordedBy: "alice", reviewBy: at(15_000) });
+  await mem1.record({ subject: "research-only", note: "ignore in implement", evidence: [], scope: ["research"], recordedBy: "alice", reviewBy: at(10 * 86_400_000) });
+  const mRetracted = await mem1.record({ subject: "stale-tip", note: "retracted before attempt 3", evidence: [], scope: ["implement"], recordedBy: "alice", reviewBy: at(10 * 86_400_000) });
+  await new MemoryStore(instance, () => clock + 35_000).retract(mRetracted.id, "alice", "wrong");
+
+  // Attempt 1 (contract seam): fails check with 1 fixed-decision deviation.
+  await store.transition("u-seam", "dispatch");
+  await store.recordAttempt({ unitId: "u-seam", contractVersion: 1, startedAt: at(1000), endedAt: at(5000), outcome: "check-failure", detail: "test failed" });
+  await store.transition("u-seam", "attempt-failed", "test failed");
+  await store.writeReport({
+    contractId: "tc-seam-1",
+    unitId: "u-seam",
+    attempt: 1,
+    contractVersion: 1,
+    reportedAt: at(4000),
+    summary: "attempted",
+    evidence: [],
+    delegatedResults: [{ decisionId: "d1", choice: "src/helper.ts" }],
+    unresolvedOutcomes: [{ decisionId: "un1", outcome: "preserved", note: "kept open" }],
+    emergentDecisions: [],
+    deviations: [{ kind: "fixed-decision", ref: "f1", description: "changed arity" }],
+    residualUncertainty: [],
+  });
+  const audit = new AuditLog(instance);
+  await audit.appendVerdict({
+    id: "v1", unitId: "u-seam", attempt: 1, contract: { id: "tc-seam-1", version: 1 }, revision: "rev1111",
+    verdict: "fail", evidence: [], satisfied: [], failed: ["e-tests"], missing: [], stale: [], contradicted: [], awaitingAcceptance: [], reasons: ["failed"], decidedBy: "S3*", at: at(4500),
+  });
+  await store.recordDecision({
+    id: "dec-repair-1", unitId: "u-seam", attempt: 1, cause: "check-failure", occurrence: 1,
+    evidence: ["attempt 1: check-failure"], action: "repair", hint: "keep arity 2 on export",
+    policy: { name: "recovery", version: 1 }, rationale: "first failure", decidedAt: at(6000), decidedBy: "S3",
+  });
+
+  // Attempt 2 (attempt seam, hint from dec-repair-1): pauses for human clarification, with 1 emergent decision.
+  await store.transition("u-seam", "dispatch");
+  await store.recordAttempt({ unitId: "u-seam", contractVersion: 1, startedAt: at(20_000), endedAt: at(25_000), outcome: "paused", detail: "asked human" });
+  await store.transition("u-seam", "attempt-failed", "paused");
+  await store.writeReport({
+    contractId: "tc-seam-1",
+    unitId: "u-seam",
+    attempt: 2,
+    contractVersion: 1,
+    reportedAt: at(24_000),
+    summary: "paused",
+    evidence: [],
+    delegatedResults: [{ decisionId: "d1", choice: "src/helper.ts" }],
+    unresolvedOutcomes: [{ decisionId: "un1", outcome: "surfaced", note: "need policy answer" }],
+    emergentDecisions: [{ subject: "retries", choiceOrQuestion: "how many?", consequenceIfWrong: "medium" }],
+    deviations: [],
+    residualUncertainty: [],
+  });
+
+  // Human answers obligation between attempt 2 end (25s) and attempt 3 start (40s).
+  const ledger = new ObligationLedger(instance, () => clock + 30_000);
+  const owed = await ledger.openObligation({ subject: "clarify cache strategy", unit: "u-seam", concern: "interaction", sources: ["ask-1"], severity: "blocking", consumer: "human", blocks: true, question: "LRU or FIFO?" });
+  await ledger.requestInteraction({ id: "req-1", kind: "clarification", subject: "cache strategy", question: "LRU or FIFO?", severity: "blocking", unit: "u-seam", attempt: 2, obligationId: owed.id, evidence: [], raisedBy: "S1", raisedAt: at(22_000), timeoutMs: 60_000, channel: "cli" }, "S1");
+  await ledger.answerInteraction({ requestId: "req-1", outcome: "answered", answer: "Use LRU", by: "alice", channel: "cli" });
+  await ledger.resolve(owed.id, { by: "alice", disposition: "fixed", rationale: "Use LRU" });
+
+  // Attempt 3 (answer seam, from answered obligation): closes cleanly (0 misses on attempt 3), plus a conflict replan decision crossing `base`.
+  await store.transition("u-seam", "dispatch");
+  await store.recordAttempt({ unitId: "u-seam", contractVersion: 1, startedAt: at(40_000), endedAt: at(50_000), outcome: "reported" });
+  await store.writeReport({
+    contractId: "tc-seam-1",
+    unitId: "u-seam",
+    attempt: 3,
+    contractVersion: 1,
+    reportedAt: at(49_000),
+    summary: "done",
+    evidence: [],
+    delegatedResults: [{ decisionId: "d1", choice: "src/helper.ts" }],
+    unresolvedOutcomes: [{ decisionId: "un1", outcome: "preserved", note: "LRU" }],
+    emergentDecisions: [],
+    deviations: [],
+    residualUncertainty: [],
+  });
+  await audit.appendVerdict({
+    id: "v3", unitId: "u-seam", attempt: 3, contract: { id: "tc-seam-1", version: 1 }, revision: "rev3333",
+    verdict: "pass", evidence: [], satisfied: [], failed: [], missing: [], stale: [], contradicted: [], awaitingAcceptance: [], reasons: [], decidedBy: "S3*", at: at(49_000),
+  });
+  await store.recordDecision({
+    id: "dec-conflict-replan", unitId: "u-seam", attempt: 3, cause: "conflict", occurrence: 1,
+    evidence: ["conflict on src/index.ts"], action: "replan",
+    policy: { name: "recovery", version: 1 }, rationale: "base diverged", decidedAt: at(55_000), decidedBy: "S3",
+  });
+
+  // Also add a second unit to verify unitId filtering.
+  await store.createUnit({ ...unitContract, id: "tc-other", unitId: "u-other" });
+
+  // Verify seamOf export from both graders and index.
+  assert.equal(typeof seamOf, "function");
+  assert.equal(readSeamLedgerFromIndex, readSeamLedger);
+  assert.equal(renderSeamLedgerTextFromIndex, renderSeamLedgerText);
+
+  const single = await readSeamLedger({ instanceDir: instance, unitId: "u-seam", now: () => clock + 60_000 });
+  assert.equal(single.units.length, 1);
+  assert.equal(single.harnessRevision, "def1234567890");
+  const u = single.units[0]!;
+  assert.equal(u.profile, "implement");
+  assert.equal(u.adviceFile, "regulator/advice/implement.md");
+  assert.equal(u.crossings.length, 4, "3 attempts + 1 base conflict replan crossing");
+  assert.deepEqual(u.crossings.map((c) => c.seam), ["contract", "attempt", "answer", "base"]);
+
+  const [c1, c2, c3, cBase] = u.crossings;
+  assert.equal(c1!.contract.version, 1);
+  assert.equal(c1!.baseRevision, "base1111");
+  assert.equal(c1!.auditRevision, "rev1111");
+  assert.equal(c1!.adviceFile, "regulator/advice/implement.md");
+  assert.deepEqual(c1!.memoryInScope.map((m) => m.id), [mShared.id, mImplShort.id, mRetracted.id]);
+  assert.deepEqual(c1!.misses.fixedDeviations, ["f1"]);
+  assert.equal(c1!.misses.count, 1);
+
+  assert.equal(c2!.decision?.id, "dec-repair-1");
+  assert.equal(c2!.decision?.hint, "keep arity 2 on export");
+  assert.deepEqual(c2!.memoryInScope.map((m) => m.id), [mShared.id, mRetracted.id], "short-lived memory expired at 15s before attempt 2 at 20s");
+  assert.equal(c2!.misses.emergentDecisions.length, 1);
+  assert.deepEqual(c2!.misses.policyClarificationsSurfaced, ["un1"]);
+  assert.equal(c2!.misses.count, 2);
+
+  assert.equal(c3!.answer?.obligationId, owed.id);
+  assert.equal(c3!.answer?.closedBy, "alice");
+  assert.equal(c3!.answer?.rationale, "Use LRU");
+  assert.equal(c3!.answer?.interaction?.answer, "Use LRU");
+  assert.equal(c3!.auditRevision, "rev3333");
+  assert.deepEqual(c3!.memoryInScope.map((m) => m.id), [mShared.id], "retracted entry excluded at attempt 3");
+  assert.equal(c3!.misses.count, 0);
+
+  assert.equal(cBase!.seam, "base");
+  assert.equal(cBase!.decision?.id, "dec-conflict-replan");
+  assert.equal(cBase!.misses.count, 1);
+  assert.deepEqual(cBase!.misses.replans, ["replan decided on conflict"]);
+
+  // Sum of crossing misses by seam matches totals.bySeam and handoffMisses metrics.
+  assert.deepEqual(single.totals.bySeam, { contract: 1, attempt: 2, base: 1, answer: 0 });
+  assert.equal(single.totals.misses, 4);
+  for (const seam of ["contract", "attempt", "base", "answer"] as const) {
+    const sum = u.crossings.filter((c) => c.seam === seam).reduce((n, c) => n + c.misses.count, 0);
+    assert.equal(sum, single.totals.bySeam[seam]);
+  }
+
+  const all = await readSeamLedger({ instanceDir: instance, now: () => clock + 60_000 });
+  assert.equal(all.units.length, 2);
+
+  const missing = await readSeamLedger({ instanceDir: instance, unitId: "nope" });
+  assert.equal(missing.units.length, 0);
+  assert.match(renderSeamLedgerText(missing), /no units recorded/);
+
+  const text = renderSeamLedgerText(single);
+  assert.match(text, /seam ledger .* \(harness def1234\)/);
+  assert.match(text, /totals: 1 unit\(s\), 4 crossing\(s\), 4 miss\(es\) \(contract 1, attempt 2, base 1, answer 0\)/);
+  assert.match(text, /attempt 1 {2}seam contract {2}S3→u-seam/);
+  assert.match(text, /decision dec-repa repair on check-failure \(recovery v1\) hint: keep arity 2 on export/);
+  assert.match(text, /answer obligation .* by alice \(fixed\): Use LRU/);
+  assert.match(text, /attempt 3 {2}seam base {2}base→u-seam/);
 });
