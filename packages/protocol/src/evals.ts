@@ -201,6 +201,8 @@ export const GraderFingerprintSchema = Type.Object({
   /** Relative to the definition root. */
   file: NonEmpty,
   sha256: Type.String({ pattern: "^[0-9a-f]{64}$" }),
+  /** Judge model id when the metric belongs to a `model-judgment` instrument (#49). */
+  judgeModel: Type.Optional(NonEmpty),
 }, { additionalProperties: false });
 export type GraderFingerprint = Static<typeof GraderFingerprintSchema>;
 

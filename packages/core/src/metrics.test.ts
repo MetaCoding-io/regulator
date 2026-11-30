@@ -86,6 +86,26 @@ test("instrumentHeldOutScore resolves calibrated cards under registry/instrument
   }));
   const missingCal = await checkRegistry(path.join(dir, "registry"), dir);
   assert.ok(missingCal.problems.some((p) => p.file === "inst.uncalibrated.v1" && /calibration/.test(p.message)));
+
+  // Active model-judgment instrument without judgeModel fails checkRegistry; with judgeModel it passes.
+  await writeFile(path.join(dir, "registry", "instruments", "uncalibrated.json"), JSON.stringify({
+    ...validInstrument,
+    id: "inst.judge.missing-model.v1",
+    status: "active",
+    level: "model-judgment",
+  }));
+  const missingJudgeModel = await checkRegistry(path.join(dir, "registry"), dir);
+  assert.ok(missingJudgeModel.problems.some((p) => p.file === "inst.judge.missing-model.v1" && /judgeModel/.test(p.message)));
+
+  await writeFile(path.join(dir, "registry", "instruments", "uncalibrated.json"), JSON.stringify({
+    ...validInstrument,
+    id: "inst.judge.ok.v1",
+    status: "active",
+    level: "model-judgment",
+    judgeModel: "openai/gpt-5.4-mini",
+  }));
+  const withJudgeModel = await checkRegistry(path.join(dir, "registry"), dir);
+  assert.deepEqual(withJudgeModel.problems, []);
 });
 
 test("baseRateClosure computes empirical closure rates overall and by unitType", () => {

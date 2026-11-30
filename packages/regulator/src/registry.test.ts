@@ -67,8 +67,14 @@ test("the committed registry passes check: every record is well-formed, implemen
     "reg.intelligence.intelligence-intake.v1",
     "reg.intelligence.sensor-intake.v1",
   ]);
-  assert.deepEqual(registry.instruments.map((i) => i.id), ["inst.base-rate.closure.v1"]);
+  assert.deepEqual(registry.instruments.map((i) => i.id), [
+    "inst.base-rate.closure.v1",
+    "inst.judgment.emergent-consequential.v1",
+    "inst.judgment.replan-attributable.v1",
+  ]);
   assert.equal(registry.instruments[0]?.calibration?.heldOutScore, 0.18);
+  assert.equal(registry.instruments[1]?.calibration?.heldOutScore, 0);
+  assert.equal(registry.instruments[2]?.calibration?.heldOutScore, 0);
 });
 
 test("enforcement points are typed (#76): a record whose point is not in the closed list is refused by name; the loop, cli and check lists are what the code exposes", async (t) => {

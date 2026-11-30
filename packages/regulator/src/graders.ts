@@ -292,6 +292,8 @@ export interface DeclaredGrader {
   declaration: MetricDeclaration;
   /** The grader's file, relative to the definition root: the argv entry the fingerprint hashes. */
   file: string;
+  /** Judge model id when the metric belongs to a `model-judgment` instrument (#49). */
+  judgeModel?: string;
 }
 
 const DEFAULT_GRADER_TIMEOUT_MS = 120_000;
@@ -312,7 +314,7 @@ export function graderArgv(root: string, grader: DeclaredGrader): string[] {
  * for, or emits nothing for a metric it was declared for, fails the run loudly: a declared measurement that could not be
  * taken is not a zero.
  */
-export async function runDeclaredGraders(exec: Exec, options: { root: string; instance: string; graders: readonly DeclaredGrader[] }): Promise<GraderVerdict[]> {
+export async function runDeclaredGraders(exec: Exec, options: { root: string; instance: string; unitId?: string; graders: readonly DeclaredGrader[] }): Promise<GraderVerdict[]> {
   const byCommand = new Map<string, DeclaredGrader[]>();
   for (const g of options.graders) {
     const key = JSON.stringify(graderArgv(options.root, g));
@@ -324,7 +326,8 @@ export async function runDeclaredGraders(exec: Exec, options: { root: string; in
     const argv = graderArgv(options.root, first);
     const label = `declared grader \`${first.declaration.grader.argv.join(" ")}\` (${first.file})`;
     const timeout = Math.max(...group.map((g) => g.declaration.grader.timeoutMs ?? DEFAULT_GRADER_TIMEOUT_MS));
-    const result = await exec(argv[0]!, argv.slice(1), { cwd: options.instance, timeout });
+    const execOptions = options.unitId ? { cwd: options.instance, timeout, env: { ...process.env, REGULATOR_EVAL_UNIT: options.unitId } } : { cwd: options.instance, timeout };
+    const result = await exec(argv[0]!, argv.slice(1), execOptions);
     if (result.code !== 0) throw new Error(`${label} exited ${result.code}: ${result.stderr.trim().split("\n").slice(-5).join("\n") || "(no stderr)"}`);
     const expected = new Set(group.map((g) => g.declaration.name));
     for (const line of result.stdout.split("\n").map((l) => l.trim()).filter(Boolean)) {

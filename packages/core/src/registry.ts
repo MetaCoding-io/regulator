@@ -181,6 +181,9 @@ export async function checkRegistry(registryDir: string, root: string, options: 
     if (instrument.status === "active" && !instrument.calibration) {
       loaded.problems.push({ file, message: "active instrument carries no calibration report (calibration.heldOutScore is required)" });
     }
+    if (instrument.status === "active" && instrument.level === "model-judgment" && !instrument.judgeModel) {
+      loaded.problems.push({ file, message: "active model-judgment instrument names no judgeModel (required to enforce model-collusion checks)" });
+    }
     if (instrument.status === "active" && !instrument.ablation) {
       loaded.problems.push({ file, message: "active instrument names no ablation switch (`none` is allowed, with a note saying why)" });
     }

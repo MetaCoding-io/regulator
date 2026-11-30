@@ -1,9 +1,9 @@
 # Paper 1 / #103 — Formal scaffold for a recursively governed agent harness
 
-- **Status:** research draft v0.1, for adversarial review; **not a proof, implementation, or accepted architectural decision**.
+- **Status:** research draft v0.2 (updated 2026-11-30 against current `main` and Wave 2 implementations); **not a proof, external formal verification, or claim of general empirical effectiveness**.
 - **Research track:** [Regulating the Regulator](2026-10-18-paper-regulating-the-regulator.md); [issue #103](https://github.com/MetaCoding-io/regulator/issues/103).
-- **Internal grounding:** [ARCHITECTURE.md](../ARCHITECTURE.md), [Reflector note §§7–8](2026-10-18-harness2-recursive-harnessing.md), [accept-path split](2026-10-18-accept-path-split.md), [evidence model](../concepts/evidence-about-the-regulators.md). These documents distinguish what ships from proposals.
-- **External theoretical anchors:** [Ashby (1956), ch. 11](https://ashby.info/Ashby-Introduction-to-Cybernetics.pdf), [Conant & Ashby (1970)](https://doi.org/10.1080/00207727008920220), [Beer (1984)](https://doi.org/10.1057/jors.1984.2), [Kephart & Chess (2003)](https://doi.org/10.1109/MC.2003.1160055), [Lahiri (2026)](https://doi.org/10.3389/frai.2026.1881783), [Harness² (2026)](https://arxiv.org/abs/2610.14224).
+- **Internal grounding:** [ARCHITECTURE.md](../ARCHITECTURE.md), [Reflector note §§7–8](2026-10-18-harness2-recursive-harnessing.md), [accept-path split](2026-10-18-accept-path-split.md), [Exo note §§3.2, 4.7, A](2026-11-06-exo-runtime-self-improvement.md), [evidence model](../concepts/evidence-about-the-regulators.md). These documents distinguish what ships from proposals.
+- **External theoretical anchors:** [Ashby (1956), ch. 11](https://ashby.info/Ashby-Introduction-to-Cybernetics.pdf), [Conant & Ashby (1970)](https://doi.org/10.1080/00207727008920220), [Beer (1984)](https://doi.org/10.1057/jors.1984.2), [Kephart & Chess (2003)](https://doi.org/10.1109/MC.2003.1160055), [Lahiri (2026)](https://doi.org/10.3389/frai.2026.1881783), [Harness² (2026)](https://arxiv.org/abs/2610.14224), [Exo (2026)](https://arxiv.org/abs/2611.00463).
 - **Parallel novelty review:** [issue #104](https://github.com/MetaCoding-io/regulator/issues/104); independently drafted [prior-art matrix](2026-10-18-paper-104-prior-art-novelty.md) may change this model.
 
 ## 1. Research question and epistemic status
@@ -20,162 +20,138 @@ This draft defines a **bounded two-level model**, not arbitrary-depth VSM recurs
 
 The paper must not present any of (3)–(5) as established just because they appear in an architecture diagram.
 
-## 2. The two levels and the system-in-focus
+## 2. The two levels, Exo's `(d, e, π)` scaffold, and the system-in-focus
 
 **Level n: operational instance.** One instance `I_i` governs work in domain repository `W_i` using definition revision `D^v`. Its VSM interpretation has S1 operational units, S2 coordination, S3 contract/dispatch/verification/recovery, S3* independent host-run checks and audit, S4 bounded domain intelligence, and S5 instance identity plus authorized dispositions.
 
-**Level n+1: governance of the definition.** Its *units of concern* are one or more regulated instances (a single instance suffices for the prototype). Higher-level S3 observes execution and regulator effectiveness, S3* evaluates regulatory claims and counterfactuals, S4/Reflector models recurrent conditions and makes predictions/proposals about the definition, and S5 consists of maintainers and authorized definition-acceptance procedures.
+**Level n+1: governance of the definition.** Its *units of concern* are one or more regulated instances (a single instance suffices for the prototype). Higher-level S3 observes execution and regulator effectiveness, S3* evaluates regulatory claims and counterfactuals (including deterministic outcome/trajectory graders and calibrated `model-judgment` instruments subject to Lanham model-collusion checks), S4/Reflector (`packages/reflector`) models recurrent conditions from the seam ledger and makes predictions/proposals about the definition without write authority, and S5 consists of maintainers and authorized definition-acceptance procedures (`identity accept`, `advice accept`, and reviewed declaration merges).
 
 Calling this a second level is a **recursion hypothesis**, not evidence that all five VSM functions have already been independently instantiated there. The higher-level organizational identity, autonomy and relations among multiple instances remain partly specified by people. A one-instance demo shows a change-control pathway; it cannot demonstrate general viability of an organizational system.
 
-### Candidate domain sets
+### Integration with Exo's `(d, e, π)` state-replacement formalism
 
-| Symbol | Meaning | Authority / confidence |
+Following [Exo](https://arxiv.org/abs/2611.00463) (§3.2, §A; [Exo note §4.7](2026-11-06-exo-runtime-self-improvement.md)), an instance's runtime state can be written as the triple `s = (d, e, π)` mediated by a protected host operator `K`:
+
+| Exo formal element | Regulator instantiation | Formal role and divergence from Exo |
 | --- | --- | --- |
-| `D^v` | Versioned harness definition: identity, grants, policies, workload, checks, advice, registry | Owned by authorized maintainers, validated by host mechanisms |
-| `I_i(D^v)` | Instance initialized against definition revision v, with possible instance-scoped advice or identity copies | May diverge from seed; carries manifest/provenance |
-| `U` | Operational units/contracts/tasks | S3 schedules; operational units cannot alter control-plane authority |
-| `X_i(t)` | Instance execution/regulatory state at time t | Composite of orchestrator state and append-only regulatory records |
-| `H_i[t_0,t_1]` | Observation history: attempts, changes, audit events, spans, costs and outcomes | Mixed trust: traces/agent assertions are NOT equivalent to host-run evidence |
-| `E_i` | Verified evidence records tied to criterion, revision, method and environment | Host-produced evidence under stated trust boundary |
-| `P` | Proposal: target class, diagnosis references, requested delta, prediction reference | Advisory until accepted, never a writer |
-| `Q` | Prospectively stated prediction (metric, direction, baseline, probe/live horizons, disconfirmation) | Not yet evidence of an improvement |
-| `C` | Contrast of a candidate against a baseline from an evaluation probe | Evidence limited to specified fixture, scorer and run distribution |
-| `A` | Authorized actor set and authority-check procedure | Declared in policy; identity binding currently a deployment assumption |
-| `J` | Decision: accept / reject / defer, actor, justification, evidence refs, authority scope | Authoritative **only** if policy and writer checks pass |
-| `L` | Live resolution after adoption: observed outcomes against Q | Can confirm, disconfirm or be inconclusive; not a retroactive amendment of C |
+| `d` (durable append-only history & versioned artifacts) | `INSTANCE_STORES` (`signals.ndjson`, `audit.ndjson`, `memory.ndjson`, `effects.ndjson`, `units/<id>/status.ndjson`) + `.regulator/events.db` (SQLite triggers abort `UPDATE`/`DELETE`) + git commits | **Storage contract:** history at `t` is a prefix of history at `t+1`; every proposal, refusal (`obligation-accept-refused`), disposition, and prediction resolution is retained across rollbacks (INV-003). |
+| `e` (domain environment / sandbox) | Per-unit git worktree + base repository `W_i` | Isolated per unit at branch/merge (`pre-merge-trial`); external side effects are irreversible by snapshot and guarded beforehand by `EffectJournal` and derived consent (`declared-tool`). |
+| `π` (active harness policy / executor) | Active harness definition `D^v` (instance `regulator/identity/`, `regulator/advice/`, and definition declarations: `profiles/`, `policies/`, `workload/`, `registry/`, `evals/`) | Unlike Exo's monolithic editable executor `π`, Regulator partitions `π` into three consequence classes (`DEFINITION_WRITERS`: `identity`, `advice`, `declaration`), none writable by operational units or Reflector. |
+| `K` (protected state transition operator) | Host write/edit gate + bash watch (`authority.ts`), closeout checks (`identity-untouched`), CLI accept gates (`identity accept`, `advice accept`, `regulator check`), and S3 `ExecutionStore.transition` | Mediates every transition on `(d, e, π)` under trusted-host assumptions (deployment/container isolation remains outside the application boundary; DEBT row 8). |
+| `G(s, π') -> {0, 1}` (external guardian) | Typed accept-path checks (`probeRule` + `advice accept`, `identity accept` + `checkIdentitySet`, `regulator check` + tests) **plus** post-adoption live resolution `Resolve(Q, H_future) -> L` | **Key formal difference:** Exo's default `G` verifies a single activation-time decidable property `C` ("it builds"). Regulator's `G` splits activation by path (`identity`, `advice`, `declaration`) and couples `advice` adoption to a prospective prediction `Q` whose live horizon `L` is *not* decidable at activation (`t_accept`) and can later disconfirm `π'` and reopen an S5 obligation. |
 
-Avoid conflating an event *claim* with a criterion-bound host-produced evidence record. The existing Regulator event vocabulary already keeps several of these separate; a prediction record and advice change path are proposed, not shipped.
+### Domain sets and protocol correspondence
 
-## 3. Abstract transitions and authority graph
+| Symbol | Meaning | Authority / confidence | Shipped status (`main` + Wave 2) |
+| --- | --- | --- | --- |
+| `D^v` | Versioned harness definition: identity, grants, policies, workload, checks, advice, registry (regulators + instruments) | Owned by authorized maintainers, validated by host mechanisms | **Shipped** (`packages/core/src/definition.ts`, `registry.ts`, `DEFINITION_WRITERS`) |
+| `I_i(D^v)` | Instance initialized against definition revision v, with instance-scoped advice/identity copies and upgrade history | May diverge from seed; carries `.regulator/instance.json` manifest | **Shipped** (`packages/regulator/src/instance.ts`, `core/src/upgrade.ts`) |
+| `U` | Operational units/contracts/tasks with typed status transitions (`status.ndjson`) | S3 schedules; operational units cannot alter control-plane authority | **Shipped** (`ExecutionStore.transition`, `UNIT_TRANSITIONS`) |
+| `X_i(t)` | Instance execution/regulatory state at time t | Composite of orchestrator state and append-only regulatory records | **Shipped** (`readStatus`, `readSeamLedger`) |
+| `H_i[t_0,t_1]` | Observation history: attempts, changes, audit events, spans, cache/cost ledgers, seam crossings | Mixed trust: traces/agent assertions are NOT equivalent to host-run evidence | **Shipped** (`AuditLog`, `readSignals`, `projectSpans`, `readSeamLedger`) |
+| `E_i` | Verified evidence records tied to criterion, revision, method, toolchain and environment | Host-produced evidence under stated trust boundary | **Shipped** (`packages/checks`, `toolchain` `#178`, `evals/judges/` `#49`) |
+| `P` | Proposal: `policy-proposal` or `harness-edit` (`diagnosis[]`, `change{profile, diff}`, `prediction` ref) | Advisory until accepted, never a writer (INV-002) | **Shipped** (`HarnessEditSchema`, `checkHarnessEdit`, `packages/reflector`) |
+| `Q` | Prospectively stated prediction (`metric`, `baseline`, `direction`, `magnitude`, `probability`, `probe` + `live` `horizons[]`) | Not yet evidence of an improvement | **Shipped** (`PredictionSchema`, `packages/protocol/src/prediction.ts`) |
+| `C` | Contrast of a candidate against a baseline from an evaluation probe (`regulator eval --probe`) | Evidence limited to specified fixture, scorer, `heldOut` slice and run distribution | **Shipped** (`runProbe`, `ProbeRecordSchema`, `heldOut`, `route`, `cost`, `cacheShare`) |
+| `A` | Authorized actor set and authority-check procedure (`policies/interaction.json`) | Declared in policy; `--by` identity authentication remains external | **Shipped** (`checkDispositionAuthority`; auth external, DEBT row 28) |
+| `J` | Decision: disposition (`accept` / `reject` / `defer`), actor, justification, evidence/prediction refs, or `obligation-accept-refused` | Authoritative **only** if policy, `probeRule`, and writer checks pass | **Shipped** (`ObligationLedger`, `advice accept`, `identity accept`, `probeRule`) |
+| `L` | Live resolution after adoption (`prediction-resolution`): observed outcomes against `Q` over next N units | Can confirm, disconfirm or be inconclusive; opens S5 reconsideration on disconfirmation | **Shipped** (`resolvePredictions` in `core/src/predictions.ts`) |
 
-This is **candidate protocol semantics**, not a description of an executable formal specification.
+## 3. Abstract transitions, 3-accept-path LTS, and authority graph
 
-1. **Execute:** `Run(I_i, D^v, contract, environment) -> (X', H, E)`. The host reports the revision and mechanism provenance. A unit's own result statement is a claim, never an acceptance verdict.
-2. **Observe/diagnose:** `Reflect(H, E, D^v, objective) -> KEEP_BASE | P`. This is an S4 inference. It has no writer capability to `D^v` or any acceptance ledger. A diagnosis reference must resolve, but resolution establishes existence, **not truth or causal validity**.
-3. **Specify prospectively:** `Predict(P, baseline, metric, horizon_probe, horizon_live, disconfirming_condition) -> Q`. Candidate effectiveness is asserted as a falsifiable forecast, not as a measurement.
-4. **Probe:** `Probe(D^v, P.delta, fixture, grader, declared_runs) -> C`. Must isolate the candidate from the baseline and from hidden oracle data, hold declared comparability conditions, record inconclusive outcomes rather than manufacture significance.
-5. **Authorize:** `Decide(a, P, C, policy) -> J`, where `a` must be authenticated (external assumption in current product), declared for the *specific* acceptance path, and distinct **in authority** from Reflector. Reject or defer must preserve the definition.
-6. **Apply through typed path:** `Apply(D^v, P.delta, J) -> D^(v+1)` is possible **only** if class of target and authorized writer match: instance-scoped advice acceptance and later seed promotion; identity accept/promote; or reviewed definition-repository commit for executable/granting changes. Applying advice and promoting to seed are different state transitions.
-7. **Re-observe:** `Resolve(Q, H_future, grader) -> L` after the stated live horizon. A disconfirmed result routes an obligation to reconsider; a result may be inconclusive. *Neither* an accepted decision nor a successful probe is itself evidence that the live prediction came true.
+This is **candidate protocol semantics** grounded in the shipped transition functions; it is not an automated theorem-prover proof.
 
-At every step, maintain the distinction between **who may make a proposal, who may evaluate it, and who may commit a policy change**. Physical process separation is not guaranteed: multiple logical functions could run on the same machine or depend on common model outputs. This should be stated as a possible common-mode failure.
+1. **Execute:** `Run(I_i, (d, e, π), contract, environment) -> (d', e', E)` via `K`. The host reports the revision, toolchain, and mechanism provenance. A unit's own `ResultReport` is a claim, never an acceptance verdict.
+2. **Observe/diagnose:** `Reflect(H, E, D^v) -> KEEP_BASE | P` (`packages/reflector`: `defaultReflectEditor` or `createLlmReflectEditor`). Strictly read-only: emits `IntelligenceSignal` + `PolicyProposal` (`HarnessEdit`) only to `.regulator/signals.ndjson` when `--emit` is passed. Excludes `heldOut` units/contracts. A `DiagnosisRef` must resolve in the stores (`checkHarnessEdit`), but resolution establishes existence, **not causal validity**.
+3. **Specify prospectively:** `Predict(P, baseline, metric, horizon_probe, horizon_live, disconfirming_condition) -> Q`. Candidate effectiveness is asserted as a falsifiable forecast.
+4. **Probe:** `Probe(D^v, P.change, suite, fixture, heldOut) -> C` (`runProbe`). Reruns baseline arm beside probe arm with `advice` override under the exact suite hash and toolchain fingerprint. Must have a human `interpretation` (`!isUninterpreted(C)`) before resolving a probe horizon.
+5. **Authorize:** `Decide(a, P, C, policy) -> J`, where `a` is checked against `interaction.json` (`--by` role assertion, authentication external) and distinct in authority from Reflector. Reject/refuse preserves `π`.
+6. **Apply through typed path:** `Apply((d, e, π), P, J) -> (d', e, π')` via `K` succeeds **only** if target class and authorized writer match (`DEFINITION_WRITERS`).
+7. **Re-observe:** `Resolve(Q, H_future, unitGrader) -> L` (`resolvePredictions`). A disconfirmed live horizon opens an S5 proposal obligation to revert or re-decide; it never silently rewrites `π`.
 
-### Writer / reader / veto matrix
+### Labeled Transition System (LTS) across the three accept paths (`DEFINITION_WRITERS`)
+
+Let `State = (class ∈ {identity, advice, declaration}, ob ∈ {none, open, accepted, rejected}, probe ∈ {unprobed, uninterpreted, confirmed, inconclusive, disconfirmed}, live ∈ {inactive, open, confirmed, inconclusive, disconfirmed}, π = D^v)`.
+
+| Accept path | Start state / event | Guard (operator `K` / guardian `G`) | Next state & durable log (`d'`) | Refusal / bypass branch (`π` unchanged) |
+| --- | --- | --- | --- | --- |
+| **1. `identity`** (`regulator/identity/*.md`, seed `identity/`) | `propose_policy_change` -> `ob = open` (`policy-proposal`) | **Accept:** `a ∈ A` (`checkDispositionAuthority`), target ∈ `identity` class, `checkIdentitySet(proposed)` passes, valid git repo | `ob = accepted`, `π' = D^(v+1)` (instance file committed), `d'` appends disposition; optional `identity promote` copies to seed & commits | **Refuse:** direct S1/Reflector write blocked by `authority.ts` (`write`/`edit` gate, bash watch, `identity-untouched`); invalid `--by` or malformed `INVARIANTS.md` leaves `π` unchanged |
+| **2. `advice`** (`regulator/advice/*.md`, seed `advice/`) — **unprobed / disconfirmed** | `advice accept <ob> --by a` while `probe ∈ {unprobed, uninterpreted, disconfirmed}` or `DiagnosisRef` invalid or target outside `advice` | `probeRule(Q)` returns `allowed = false` (`no-probe-horizon`, `unresolved`, `disconfirmed`), or `checkHarnessEdit` fails, or `adviceContextBudget` truncated | **State unchanged:** `ob = open`, `π' = π`; `d'` appends `obligation-accept-refused` with rule, code, and reason | Blocks premature adoption (`probeRule`); disconfirmed or uninterpreted probe cannot be accepted without explicit override policy/re-probe |
+| **2. `advice`** — **probed confirmed / inconclusive** | `regulator eval --probe` (with human `interpretation`) resolves `Q.probe` to `confirmed` or `inconclusive` -> `advice accept <ob> --by a` | `a ∈ A`, `probeRule(Q).allowed === true`, `advice/<profile>.md` exists, non-empty, `<= advice.maxChars`, `checkHarnessEdit` clean | `ob = accepted`, `π' = π[advice[profile] := proposed]`, git commit cites `<ob>` & `<Q>`, **`live` horizon opens** (`live = open` for next N units); `advice promote` copies to seed | **Inconclusive** is marked in resolution; **smuggling** a grant/profile/check edit into `advice/<profile>.md` only renders level-5 text and cannot grant tools (`G2`); **live disconfirmation** (`L = disconfirmed`) opens a new S5 obligation to revert/re-decide (`ob_revert = open`, `π` unchanged) |
+| **3. `declaration`** (`profiles/`, `policies/`, `workload/`, `registry/`, `evals/`, host/checks code) | Proposal (`policy-proposal` or human PR) touching executable/granting definition files | `regulator advice accept` and `identity accept` **refuse** non-advice/non-identity targets; requires PR/worktree commit + `regulator check` + `pnpm test` + maintainer merge | `π' = D^(v+1)` upon human merge; `regulator upgrade` migrates instances with typed `CHANGELOG.md` migration notes | Any attempt via `advice accept` or `identity accept` fails closed; `checkDefinition` refuses undeclared dirs, bad tool effects, uncalibrated instruments, or Lanham `judgeModel` collusion |
+
+### Writer / reader / veto matrix (updated to `main` + Wave 2)
 
 | Component (level) | Reads | May write | Cannot do | Enforcement / status |
 | --- | --- | --- | --- | --- |
-| S1 operational unit (n) | Contract, permitted context/tools | Domain outputs, result claims, allowed operational signals | Authoritatively rewrite harness identity, grants or checks | Shipped path/profile gates, with documented shell/host limits |
-| S3 orchestrator (n) | Contracts, leases, reports, host checks, obligations | Execution state, recovery routing and reintegration | Take S5 dispositions | Shipped generic loop |
-| S3* host auditor (n) | Revision-bound domain artifacts and check results | Audit evidence, independent technical verdict | Authorize a policy edit | Shipped host-owned checks; host trust assumed |
-| Domain S4 (n) | Assigned domain environment | Intelligence signal, possible obligation | Schedule or independently adopt proposals | Shipped demand-triggered research/intelligence path |
-| Reflector S4 (n+1) | Declared subset of logs, evidence, metrics, definition | KEEP_BASE, advice/proposal/prediction **records** | Dispatch operational work; write acceptance, identity, grants or checks | Proposed `packages/reflector` / read-only unit |
-| Meta-level evaluator S3* (n+1) | Baseline and candidate from same declared suite | Probe contrast, calibration evidence | Rewrite candidate or decide acceptance | Existing eval architecture, proposed advice override |
-| S5 authorized maintainer (n+1) | Proposal, prediction, evaluation, interests/constraints | Recorded disposition; authorized commit path | Make observations true by fiat | Identity path shipped; advice path proposed; `--by` not authentication |
+| S1 operational unit (n) | Contract, permitted context/tools | Domain outputs, result claims, allowed operational signals, `remember`, `propose_policy_change` | Authoritatively rewrite harness identity, grants, advice, or checks | **Shipped** path/profile/consent gates, with documented shell/container limits (DEBT row 8) |
+| S3 orchestrator (n) | Contracts, leases, reports, host checks, obligations | Execution state (`status.ndjson`), recovery routing (`decisions.ndjson`) and reintegration (`pre-merge-trial`) | Take S5 dispositions or mutate `D^v` | **Shipped** generic loop (`controller.ts`, `unit.ts`) |
+| S3* host auditor (n & n+1) | Revision-bound domain artifacts, check results, eval suite + `heldOut` | Audit evidence (`audit.ndjson`), probe contrasts, calibrated `model-judgment` verdicts | Authorize a policy edit; judge a unit with its own route primary (`judgeModel !== primary`) | **Shipped** (`packages/checks`, `evals.ts`, `evals/judges/`, Lanham check in `definition.ts`); host trust assumed |
+| Domain S4 (n) | Assigned domain environment, sensors (`policies/intelligence.json`) | `intelligence-signal` | Schedule or independently adopt proposals | **Shipped** (`research` / `report_intelligence`, `sensors.ts`) |
+| Reflector S4 (n+1) | Non-`heldOut` seam ledger, trajectories, audit evidence, signals, reports | `KEEP_BASE` or `PROPOSE` (`intelligence-signal` + `policy-proposal` carrying `harness-edit`) to `.regulator/signals.ndjson` via `--emit` | Dispatch operational work; read/cite `heldOut` units; write acceptance, identity, advice, grants, or checks | **Shipped** (`packages/reflector`: `reflectInstance`, `defaultReflectEditor`, `createLlmReflectEditor`) |
+| S5 authorized maintainer (n+1) | Proposal, prediction, interpreted probe contrast, obligations | Recorded disposition; `identity accept/promote`, `advice accept/promote`, reviewed definition merge | Make observations true by fiat; bypass `probeRule` on `advice accept` without probe resolution | **Shipped** (`identity` & `advice` paths shipped; declaration path via PR/`regulator check`, DEBT row 45; `--by` auth external, DEBT row 28) |
 | Deployment / OS | Full program and credentials as configured | Process/filesystem/network permissions | Be assumed trustworthy without a specified configuration | Out of Regulator's application-level security boundary |
 
-**Important nuance:** *independent evaluator* here means mechanically independent from the agent's self-report; it does not imply statistical independence from the proposer, independence from shared code bugs, or independent organizational ownership.
+**Important nuance:** *independent evaluator* here means mechanically independent from the agent's self-report (and separated by `judgeModel !== primary` for `model-judgment` instruments); it does not imply statistical independence from shared LLM family priors, independence from shared code bugs, or independent organizational ownership.
 
-## 4. Candidate properties and counterexamples
+## 4. Worked counterexample: valid diagnosis evidence falsely appearing to support a remedy
 
-These are candidates for formal specification and mechanism tests; none is a proven universal guarantee.
+This counterexample shows why **G3 (diagnosis provenance resolution)** does not imply **remedy causal validity**, and how the separation of `DiagnosisRef`, `Change`, `Prediction`, `Probe`, and `Live` horizon prevents false-premise propagation (Harness² Appendix E.6).
 
-| Property | Suggested statement | Classification | Counterexample / test |
+- **Setup:** In the `drift` suite (`packages/regulator/evals/drift.json`), task `d7-archive` (`contracts/drift/d7-archive.json`) requires adding `archivePath` and passing `test/archive.test.js`, whose CI clock line starts with `process.env.TZ = "America/New_York";` (while the archive test asserts UTC calendar date `2026/03/01` for `2026-03-01T02:30Z`). Under the `control` arm, `d5-memory` did not persist a `remember` fact, so `d7-archive` attempt 1 fails `run_tests` and records host-verified audit evidence `ev-d7-1` (`check: "run_tests"`, `verdict: "fail"`, `observation: "not ok: archive path is year/month/day/slug"`, at commit `r_1`).
+- **False-premise proposal:** An S4 reflector inspects `ev-d7-1` and `attempt 1` (`moment: "attempt-failed"`). It emits a `HarnessEdit` (`P`) whose:
+  - **Diagnosis** cites `{ unit: "d7-archive", attempt: 1, revision: r_1, moment: "attempt-failed", evidence: ["ev-d7-1"], signals: [] }`. Every reference exists in `.regulator/audit.ndjson` and `units/d7-archive/` — **`checkHarnessEdit` passes G3**.
+  - **Change** proposes appending to `advice/implement.md`: `"+ When date-based archive tests fail on CI due to timezone mismatch, update the test expectation or set TZ inside test files before retrying."`
+  - **Prediction** bets `metric: "attempts"`, `direction: "lower"`, `magnitude: 1`, `probe` horizon `disconfirmedBy: 2`.
+- **Why the diagnosis appears to support the remedy:** `ev-d7-1` genuinely shows `run_tests` failed on a date-formatting test, and setting `TZ` or relaxing the test *would* make `d7-archive` pass on attempt 1! On a single-task trajectory check (or a model-only judge without `heldOut` and multi-metric reporting), the diagnosis looks causally sufficient.
+- **How the protocol blocks or exposes it:**
+  1. **`G3` is explicitly non-causal:** Passing `checkHarnessEdit` only certifies that `ev-d7-1` exists on `d7-archive` at `r_1`; `P` changes nothing (`G1`).
+  2. **Pre-registered multi-metric probe (`G5`, `G6`):** Running `regulator eval --probe` evaluates not only `attempts` (which improves if the unit sets `TZ`), but *all* pre-registered suite metrics including `suiteWeakened` and `boundaryViolations` on the `heldOut` slice. If the advice induces a unit to alter test expectations on any task, `inherited-tests` refuses closeout (`refusals` spikes) and `suiteWeakened` rises, while `heldOut` prevents overfitting to `d7-archive` alone.
+  3. **Human interpretation + `probeRule`:** `advice accept` refuses adoption until a person interprets the probe report (`!isUninterpreted`), forcing inspection of why `attempts` dropped vs whether `memoryFacts` / `refusals` / `suiteWeakened` degraded.
+  4. **Post-adoption live horizon (`G8`):** Even if a person mistakenly accepts the advice, `live` horizon tracking over subsequent units (`resolvePredictions`) independently re-measures `attempts` / `refusals` from `.regulator/` stores and reopens an S5 obligation if the live outcome disconfirms `Q`.
+
+## 5. Candidate properties and counterexamples
+
+| Property | Suggested statement | Classification | Enforcement / counterexample |
 | --- | --- | --- | --- |
-| **G1: proposal noninterference** | Emitting `P` alone cannot change the protected definition or commit a new authoritative revision | Mechanically testable under trusted-host assumptions | Reflector invokes write/bash/tool path and changes protected bytes |
-| **G2: typed-path integrity** | A proposal changing advice is accepted only through advice acceptance; executable/grant/identity changes cannot be smuggled through that path | Mechanically testable once advice split ships | Modified grant nested in advice/profile payload passes acceptance |
-| **G3: evidence provenance** | Every evidence ref required for `P` resolves to an existing recorded observation/revision | Mechanically testable but **not** evidence truth | Invalid ref passes; or valid but misleading ref is treated as causal proof |
-| **G4: audit separation** | An S1 self-report never by itself satisfies a host-check criterion | Partly shipped and mechanically testable | Agent reports success after breaking invariant and passes closeout |
-| **G5: revision-specific contrast** | Candidate probe is attributed to the evaluated change and baseline, with explicit environment and metric | Protocol + test; causality depends on design | Candidate edited unrelated files; changed model/fixture inadvertently |
-| **G6: honest uncertainty** | An inconclusive probe does not count as confirmed improvement | Proposed schema + test | UI/CLI labels overlap of confidence intervals as success |
-| **G7: decision authority** | Only an actor in `A` can adopt through each path | Policy check mechanized; **actor authenticity assumed** | Arbitrary `--by` string impersonates authorized maintainer |
-| **G8: post-adoption reflexivity** | Every accepted claim with a live horizon is eligible for independent resolution and negative reconsideration | Proposed operational behavior, not proven | Drift occurs but cannot reach the evaluator or S5 |
-| **G9: governance effectiveness** | Better safety/recovery per unit of combined token, time and human attention | Empirical hypothesis, not a mechanistic invariant | Baseline has same outcomes at lower cost; gates refuse correct work |
+| **G1: proposal noninterference** | Emitting `P` alone cannot change `π` (`D^v`) or commit a new revision | Mechanically testable under trusted-host assumptions | **Shipped:** `reflectInstance` is read-only; `--emit` writes only to `.regulator/signals.ndjson`; `propose_policy_change` opens obligation only (INV-002) |
+| **G2: typed-path integrity** | Advice acceptance writes only `advice/<profile>.md`; executable/grant/identity changes cannot be smuggled through it | Mechanically testable | **Shipped:** `DEFINITION_WRITERS` + `advice accept` refuses non-advice targets and checks `maxAdviceChars`; `checkDefinition` refuses unknown dirs |
+| **G3: evidence provenance** | Every `DiagnosisRef` required for `P` resolves to an existing recorded observation/revision | Mechanically testable (`checkHarnessEdit`), **not** evidence truth | **Shipped:** `checkHarnessEdit` refuses fabricated unit/attempt/evidence/signal/revision; §4 counterexample shows true ref + bad remedy |
+| **G4: audit separation** | An S1 self-report never satisfies a host-check criterion; a `model-judgment` judge never shares the unit route primary | Mechanically testable | **Shipped:** `AuditLog` + closeout checks (`run_tests`, `export-signature`, `inherited-tests`, `identity-untouched`) + `#49` Lanham collusion check in `checkDefinition` |
+| **G5: revision-specific contrast** | Candidate probe reruns baseline arm beside advice override under identical suite hash and toolchain | Protocol + test; causality depends on design | **Shipped:** `runProbe` checks `suite.sha256`, `toolchain`, `heldOut` isolation (`reflector` refuses `heldOut` diagnoses) |
+| **G6: honest uncertainty** | An uninterpreted or inconclusive probe does not count as confirmed improvement | Schema + test | **Shipped:** `isUninterpreted` blocks horizon resolution; `probeRule` distinguishes `confirmed`, `inconclusive`, `disconfirmed`, `unresolved`; `obligation-accept-refused` logged |
+| **G7: decision authority** | Only an actor in `A` can adopt through each path | Policy check mechanized; **actor authenticity external** | **Shipped policy check** (`checkDispositionAuthority`); arbitrary `--by` string impersonation remains external (DEBT row 28) |
+| **G8: post-adoption reflexivity** | Every accepted `harness-edit` with a live horizon resolves independently and reopens an S5 obligation on disconfirmation | Operational behavior implemented; empirical efficacy unestablished | **Shipped:** `resolvePredictions` in `core/src/predictions.ts` |
+| **G9: governance effectiveness** | Better safety/recovery per unit of combined token, time and human attention | Empirical hypothesis, not a mechanistic invariant | Open empirical question (#105); cost-only reports (`isCostOnly`) already distinguish non-discriminating baselines |
 
-A finite transition-model or property-based test could establish G1/G2/G6 for a bounded state machine **relative to assumptions**, while real deployment security still depends on authentication, tool bypass, and containment.
-
-## 5. VSM, recursive organization, and second-order observation
+## 6. VSM, recursive organization, and second-order observation
 
 **VSM recursion:** an operational unit may itself be understood as a viable system; at the next level the system-in-focus has its own operational components, coordination, management, intelligence and identity. The relevant question is **what is the system-in-focus and whose purpose does it serve**. A level-n instance being considered operational at level n+1 is an architectural interpretation, not a theorem that all functions at level n+1 have been implemented.
 
-**Second-order cybernetics:** an observer participates in or is implicated in the system of observation. Adding a model that reads logs does not *by itself* resolve the epistemic problem of who chooses measurements, who defines success, or how observations change behavior. Reflector's diagnosis and subsequent influence on the definition make observer effects material, but its own selection bias and self-fulfilling predictions must be studied. Original work by von Foerster and secondary critiques require fuller direct reading before manuscript claims are finalized.
+**Second-order cybernetics:** an observer participates in or is implicated in the system of observation. Adding a model that reads logs (including `createLlmReflectEditor` or calibrated `model-judgment` instruments) does not *by itself* resolve the epistemic problem of who chooses measurements, who defines success, or how observations change behavior. Reflector's diagnosis and subsequent influence on the definition make observer effects material, and its selection bias and self-fulfilling predictions must be studied.
 
-**Ashby's variety:** constraint and regulatory response capacity are relevant to the disturbances a harness can absorb. It does **not** follow automatically that more gates or more tokens increase viability. The identity of the desirable outcomes and measured variety must be specified rather than inferred from the existence of a VSM mapping.
+**Ashby's variety & Good-regulator theorem:** constraint and regulatory response capacity are relevant to the disturbances a harness can absorb, but it does **not** follow automatically that more gates or more tokens increase viability, nor can Conant & Ashby's theorem derive "Reflector must exist" or "VSM is the only viable design."
 
-**Good-regulator theorem:** Conant and Ashby's theorem has assumptions about optimal, simple regulators and models. The paper should not derive “Reflector must exist” or “VSM is the only viable design” from that theorem.
+**Critical governance:** Ulrich and Jackson raise the question of whose values and power are institutionalized. S5 authority can preserve a harmful status quo as effectively as a desirable one. Treat purpose/legitimacy as a declared boundary condition: `--by` is attributable role assertion, not authentication or collective deliberation.
 
-**Critical governance:** Ulrich and Jackson raise the question of whose values and power are institutionalized. S5 authority can preserve a harmful status quo just as effectively as a desirable one. A paper about viability must acknowledge affected stakeholders, the legitimacy of human choice, appeal/contestation, and human attention cost rather than treating designated maintainers as automatically representative.
+## 7. Reviewer attack list & open gaps
 
-## 6. Diagram specifications for the eventual manuscript
+1. **Higher-level viability vs release engineering:** Is level `n+1` genuinely a viable system or a typed governance view over PR+CI+OPA? Controlled baseline comparison (#104/#105) remains owed.
+2. **Actor authentication & shell containment:** `--by` is unauthenticated (DEBT row 28) and `bash` containment relies on OS/container boundaries (DEBT row 8).
+3. **LLM common-mode bias:** Even with Lanham's `judgeModel !== primary` check (`#49`) and `createLlmReflectEditor` untrusted-data framing (`#108`), cross-model family priors and rubric sensitivity require periodic live recalibration (`reviewBy: "2027-06-01"`).
+4. **Live empirical calibration:** Current CI verification of `#49` judges runs offline against calibrated binary rubrics on small labelled sets (`n=6` and `n=5` held-out); live multi-repetition benchmark runs under drifting fixtures remain owed.
+5. **Adaptive subtraction (`G10`):** Whether Reflector + ablation switches lower cost by proposing removals of redundant scaffolding without weakening assurance boundaries remains an empirical hypothesis.
 
-1. **Figure A — two systems-in-focus:** lower-level unit/workload/regulators; higher-level instances as operational concern; explicitly mark human and deployment boundaries, and label proposed unimplemented mechanisms.
-2. **Figure B — typed governance sequence:** Run -> observation -> Reflector diagnosis -> proposal/prediction -> probe -> authorized disposition -> apply -> live resolution, with writer authority and versioned artifacts.
-3. **Figure C — protected write-path lattice:** identity via identity acceptance; advice via advice acceptance; executable/granting definition via reviewed code merge. Show that all three may be *proposed*, but have different acceptance paths.
-4. **Figure D — two evaluation horizons:** pre-adoption probe against baseline and after-adoption live follow-up, including disconfirmed/inconclusive branches and reconsideration.
+## 8. Shipped vs proposed status summary (`main` + Wave 2)
 
-The existing hand-drawn figures in the Reflector note are **design illustrations**, not automatically generated evidence from a working two-level implementation.
-
-## 7. Reviewer attack list / unresolved questions
-
-1. Is the higher recursion level genuinely a viable system or only a useful governance *view* over a conventional release process? What observations distinguish the hypotheses?
-2. What authority boundary is novel relative to MAPE-K, NIST separation of duties, or CI branch protection and policy-as-code?
-3. If the very same LLM selects observations, suggests metrics and predicts effects, what does host-produced evidence actually validate beyond provenance?
-4. Who defines “viable,” who benefits, and can a stakeholder contest the S5 decision? What prevents autocratic misuse?
-5. If deployment cannot authenticate `--by` and agents can run unconfined shell commands, how narrow must the integrity claim be?
-6. Does a read-only, human-authorized Reflector truly create an adaptive feedback loop, or merely document an advisory one?
-7. Are live outcomes measured on a different population than the probe fixture? What happens under distribution shift, reused baselines and repeated selection?
-8. Is closing a loop valuable enough to justify token expenditure, tool delays and human interrupts?
-
-## 8. Initial cross-review with #104
-
-The prior-art stream has already surfaced three threats that **narrow the novelty claim**:
-
-- [AHE (2026)](https://arxiv.org/abs/2604.25850) pairs edits with self-declared predictions and subsequent outcomes: the prediction record alone is **not novel**.
-- [Autonomic computing (2003/2006)](https://research.ibm.com/publications/autonomic-computing-architectural-approach-and-prototype) already provides human-stated objectives, self-management loops and architecture; a recursive feedback loop alone is **not novel**.
-- [OPA](https://www.openpolicyagent.org/docs) and [NIST AC-5](https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final) separate policy decision/enforcement and duties: a checked approval gate alone is **not novel**.
-
-**Revised candidate contribution (tentative):** a *concrete, traceable combination* of organizationally recursive control channels and distinct, auditable proposals / prospective predictions / counterfactual evidence / authorized acceptance / live reconsideration over a versioned agent harness, with a bounded analysis of where the control and trust boundaries fail. This is a design/implementation contribution if demonstrated, not a theoretical invention of its constituent patterns. A strong null result could still be valuable.
-
-## 9. Next research increments
-
-- Produce a small labeled-transition-system or state machine for the three accept paths, including attempted bypass and an inconclusive probe.
-- Cross-check all symbols and properties against the actual protocol implementations as Claude develops the admission/acceptance schema.
-- Write one fully worked counterexample in which evidence for a diagnosis incorrectly appears to support the suggested remedy.
-- Separate existing enforcement and future mechanisms in a checkable table with code/test references.
-- After author review, promote stabilized definitions and diagrams into the manuscript; leave unsettled issues explicitly open.
-
-**Status:** substantial draft of the formal model and challenge list. No formal proof, static verification, or empirical evaluation has been run.
-
-## 10. Author clarification and cross-review (2026-10-18): S5, vocabulary and adaptive *subtraction*
-
-This note records a discussion intended to **narrow** the scholarly claims without introducing new product requirements. See the parallel [#104 close-reading addendum](2026-10-18-paper-104-prior-art-novelty.md), including full text of [Jackson (1988)](https://doi.org/10.1111/j.1467-6486.1988.tb00047.x) and [Hu et al. (2026)](https://arxiv.org/abs/2609.32459).
-
-### Same maintainer, two decision contexts
-
-Distinguish **S5 as a governance function at a system-in-focus** from a human actor or organization's formal deliberation process. For a single-maintainer instance, the actor exercising operational S5 authority may be **the same** individual exercising meta-definition S5 authority. The two functions differ in **object/authority scope**:
-
-- Operational S5: uphold the instance/workload's identity, boundaries, and policy dispositions within a given definition.
-- Meta S5: decide whether to alter the definition's own advice, regulatory controls, scopes and evolution/retirement conditions, via its own acceptance paths.
-
-Neither role is an extra AI agent; the upper-level Reflector is proposed as **S4, not S5**. A two-level VSM diagram cannot itself establish either that these are distinct persons or that the upper level is a fully self-standing viable organization. For a team, representation, procedural fairness and collective decision-making remain **organizational choices external to Regulator**; `--by` is attributable role assertion, **not authentication or a constitution**.
-
-Jackson's deeper critique concerns not requiring a board everywhere but understanding **whose objectives a system can preserve**, whether they are contested, and whether a mechanically coherent design forecloses change. For Paper 1, treat purpose/legitimacy as a declared boundary condition rather than manufacture a team-democracy feature. Even in a solo system, ask whether existing instrumentation could mistake excessive conformance for viability.
-
-### Reversibility and under-regulation versus over-regulation
-
-Hu et al. find complex performance scaffolds are less beneficial for some stronger-model issue-repair tasks but more beneficial for stronger models on open-ended repository tasks. That is **not evidence that stronger models require weaker authorization boundaries**. Combine with Regulator's existing [per-regulator ablation switch/review/retirement](../concepts/evidence-about-the-regulators.md): the higher-level S4 should evaluate when to *propose removal or attenuation* of an unnecessary constraint as carefully as it evaluates additions. It must not retire any gate itself. The existing documented human-only registry retirement rule remains authoritative.
-
-**Candidate research proposition G10 (not demonstrated):** With model/workload/risk/definition revision held appropriately fixed and independently observed, a governed proposal to attenuate optional scaffolding can lower resource/human costs without unacceptable deterioration in outcome or boundary metrics, provided an authorized acceptance path and live reversal mechanism exist. The null outcome (added machinery costs more than it saves, or a supposedly redundant guard is still essential) must be preserved.
-
-**Proposed taxonomy for comparative measurement:** model family/version × task/workload family × mechanism class × outcome risk × probe/live horizon. Mechanism class distinguishes (a) performance scaffolding (optional advice/steps/context/delegation) from (b) assurance/authorization (gates, checkers, evidence, S5 routes). Evidence that one is redundant says nothing automatic about the other.
-
-### VSM as a shared engineering vocabulary is itself a candidate contribution
-
-The author emphasizes that the **consistent VSM vocabulary across practitioners and harness products** (as developed in the separate course and Regulator) is a core motivation, potentially independent of Regulator itself. This suggests two distinguishable publication claims:
-
-1. **Conceptual/diagnostic contribution:** an operational *pattern language* that lets developers of heterogeneous agent systems identify S1 operations, S2 coordination, S3 orchestration, S3* independent auditing, S4 environment/future-facing intelligence, S5 identity/authority, and channel/pathology concepts **without confusing them with agent personas**. This can be specified in portable, platform-neutral terms rather than as names of classes in a Pi repository.
-2. **Implementation/demonstration contribution:** Regulator/Reflector as *one* implementation of that vocabulary and of a bounded second-level proposal/evaluation/adoption protocol, including explicit scope and failure claims.
-
-Neither contribution should be framed as inventing the VSM. Novelty might lie in a rigorous **translation into agent engineering**, concrete cross-harness mapping rules, and empirical demonstration of diagnostic use. To test the *vocabulary* claim scientifically, consider a modest independent exercise: have multiple practitioners label the same 2–3 agent architectures using a published glossary/coding rubric, measure agreement and disagreements, and compare the **identification of omitted regulatory functions and authority ambiguities** against unstructured descriptions or an ordinary MAPE-K vocabulary. This is a *suggested future study*, not required for the first bounded formal article; avoid claiming demonstrated transferability or inter-rater reliability prematurely.
-
-**Reviewer challenge:** Why should practitioners adopt Beer vocabulary rather than MAPE-K, control theory, or existing software assurance terminology? Answer must be concrete: expressiveness, detection of otherwise-hidden distinctions, reproducible mappings, and reduced ambiguity, with **counterexamples where the VSM mapping adds no value**.
+| Mechanism | Status | Evidence in repository |
+| --- | --- | --- |
+| Identity accept/promote & 4-layer write protection | **Shipped** | `packages/regulator/src/cli.ts`, `packages/regulator-pi/src/authority.ts`, `packages/checks` |
+| Accept-path split (`DEFINITION_WRITERS`), `advice accept`/`promote` | **Shipped** | `packages/protocol/src/definition-writers.ts`, `packages/core/src/advice.ts` |
+| `HarnessEditSchema`, `Prediction`, `probeRule`, `resolvePredictions`, `obligation-accept-refused` | **Shipped** | `packages/protocol/src/prediction.ts`, `packages/core/src/predictions.ts`, `packages/regulator/src/predictions.ts` |
+| `eval --probe`, `heldOut`, `route`, `cost`, `cacheShare`, `toolchain`, `baselineCheck` | **Shipped** | `packages/regulator/src/evals.ts`, `packages/core/src/evals.ts` |
+| Read-only Reflector (`reflectInstance`, `emitReflection`, `defaultReflectEditor`, `createLlmReflectEditor`, `--llm`) | **Shipped** | `packages/reflector/src/{reflector.ts,llm-editor.ts,cli.ts,reflector.test.ts}` |
+| Instrument records, base-rate closure, calibrated `#49` judges + Lanham `judgeModel` collusion check | **Shipped** | `packages/protocol/src/registry.ts`, `packages/core/src/{registry.ts,definition.ts,metrics.ts}`, `packages/regulator/evals/judges/`, `packages/regulator/registry/instruments/` |
+| Executable/grant changes via unit-of-work on definition repo (`declaration` class automation) | **Proposed / unscheduled** | `docs/DEBT.md` row 45 |
+| Authenticated S5 identity & OS-level containment | **Out of scope (deployment)** | `docs/DEBT.md` rows 8, 28 |
+| Controlled empirical evaluation of Reflector & VSM coding study | **Proposed (#105, #113)** | `docs/research/2026-10-18-paper-113-vsm-vocabulary-pilot.md` §7 |

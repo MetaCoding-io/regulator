@@ -1,0 +1,85 @@
+{
+  "id": "inst.judgment.replan-attributable.v1",
+  "name": "Replan contract-attributability judge",
+  "status": "active",
+  "vsmFunction": "S3*",
+  "purpose": "Calibrated binary model-judgment instrument evaluating whether an S3-decided replan (decisions.ndjson) or unit-requested replan (emergentDecisions / policy-clarification) is attributable to the work contract rather than unit non-compliance.",
+  "estimates": "binary indicator (0 or 1) that a replan event or request is attributable to contract gaps or stale base assumptions",
+  "level": "model-judgment",
+  "judgeModel": "openai/gpt-5.4-mini",
+  "implementation": "evals/judges/grade-planner-judgments.mjs",
+  "channels": {
+    "consumes": [
+      "work contracts (.regulator/units/*/contract.v*.json)",
+      "recovery decisions (.regulator/units/*/decisions.ndjson)",
+      "result reports (.regulator/units/*/report.v*.a*.json)",
+      "audit evidence (.regulator/audit.ndjson)",
+      "signals (.regulator/signals.ndjson)"
+    ],
+    "emits": [
+      "declared grader verdict instrument:inst.judgment.replan-attributable.v1/attributable"
+    ]
+  },
+  "scope": {
+    "subjects": [
+      "replan-attribution",
+      "planner-quality"
+    ],
+    "resources": [
+      ".regulator/units/",
+      ".regulator/audit.ndjson",
+      ".regulator/signals.ndjson"
+    ]
+  },
+  "cost": {
+    "description": "One deterministic rubric evaluation (or one judge-model completion on openai/gpt-5.4-mini when invoked with live transport) per unit."
+  },
+  "evidence": {
+    "tests": [
+      "src/judges.test.ts",
+      "src/registry.test.ts"
+    ]
+  },
+  "calibration": {
+    "metric": "brier",
+    "heldOutScore": 0,
+    "report": "evals/judges/calibration-report.json",
+    "measuredAt": "2026-11-30T00:00:00.000Z",
+    "sampleSize": 5,
+    "note": "Calibrated per Hur & Song (2026) §10.2–10.3 on evals/judges/labelled-replan-attributable.json (5 disjoint held-out cases: 2 positive, 3 negative; Brier 0.0)."
+  },
+  "metrics": [
+    {
+      "name": "instrument:inst.judgment.replan-attributable.v1/attributable",
+      "description": "Binary judgment (0/1) of whether an S3-decided or unit-requested replan is attributable to the contract.",
+      "kind": "score",
+      "direction": "none",
+      "grader": {
+        "argv": [
+          "node",
+          "evals/judges/grade-planner-judgments.mjs",
+          "--metric",
+          "attributable"
+        ]
+      },
+      "instrument": "inst.judgment.replan-attributable.v1"
+    }
+  ],
+  "limitations": [
+    "Distinguishes S3-decided replans in decisions.ndjson from unit-requested replans in result reports using recorded rationales, causes, and surfaced clarifications; causal attribution remains bounded by what the unit and S3 recorded.",
+    "Offline CI runs evaluate the saved calibrated binary rubric deterministically without live API calls; live judge transport revalidation is owed whenever the judgeModel or rubric changes."
+  ],
+  "ownership": {
+    "owner": "regulator-maintainers",
+    "introduced": "2026-11-30",
+    "reviewBy": "2027-06-01"
+  },
+  "ablation": {
+    "switch": "none",
+    "note": "Advisory diagnostic instrument pre-registered on eval suites; informs rather than gates unit closeout."
+  },
+  "retirement": {
+    "condition": "Retire if replaced by a successor calibrated judge version or if typed recovery causes distinguish contract-gap replans without model judgment."
+  },
+  "introducedIn": "unreleased"
+}

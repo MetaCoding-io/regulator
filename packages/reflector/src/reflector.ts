@@ -43,7 +43,17 @@ export interface ReflectContext {
   now: () => number;
 }
 
-export type ReflectEditor = (context: ReflectContext) => Promise<ReflectCandidate | "KEEP_BASE" | undefined> | ReflectCandidate | "KEEP_BASE" | undefined;
+export interface ReflectEditorRefusal {
+  decision: "KEEP_BASE";
+  refusals: string[];
+  reason?: string;
+}
+
+function isEditorRefusal(value: ReflectCandidate | ReflectEditorRefusal): value is ReflectEditorRefusal {
+  return "decision" in value && value.decision === "KEEP_BASE";
+}
+
+export type ReflectEditor = (context: ReflectContext) => Promise<ReflectCandidate | "KEEP_BASE" | ReflectEditorRefusal | undefined> | ReflectCandidate | "KEEP_BASE" | ReflectEditorRefusal | undefined;
 
 export interface ReflectOptions {
   instanceDir: string;
@@ -477,6 +487,14 @@ export async function reflectInstance(options: ReflectOptions): Promise<ReflectR
       decision: "KEEP_BASE",
       reason: "no grounded advice change warranted by the instance's records",
       refusals: [],
+      seamLedger,
+    };
+  }
+  if (isEditorRefusal(draft)) {
+    return {
+      decision: "KEEP_BASE",
+      reason: draft.reason ?? `candidate refused: ${draft.refusals.join("; ")}`,
+      refusals: draft.refusals,
       seamLedger,
     };
   }

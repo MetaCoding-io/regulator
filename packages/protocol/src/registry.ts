@@ -188,6 +188,8 @@ export const InstrumentRecordSchema = Type.Object(
     /** What quantity this instrument estimates (e.g. unit closure probability). */
     estimates: Type.String({ minLength: 1 }),
     level: InstrumentLevelSchema,
+    /** Model id used when `level === "model-judgment"` (e.g. `"openai/gpt-5.4-mini"`), checked against unit route primaries for collusion (#49). */
+    judgeModel: Type.Optional(Type.String({ minLength: 1 })),
     implementation: Type.String({ minLength: 1 }),
     evidence: Type.Object(
       { tests: Type.Array(Type.String({ minLength: 1 })), lastVerifiedRevision: Type.Optional(Type.String()) },

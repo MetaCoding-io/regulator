@@ -159,10 +159,12 @@ export async function declaredGradersFor(suite: EvalSuite, root: string): Promis
   for (const name of declared) {
     const parsed = parseDeclaredMetric(name)!;
     let declaration;
+    let judgeModel: string | undefined;
     if (parsed.owner === "instrument") {
       const entry = instrumentMetrics?.get(name);
       if (!entry) throw new Error(`suite ${suite.name} pre-registers "${name}", an instrument's metric, and no instrument record declares it`);
       declaration = entry.declaration;
+      judgeModel = entry.instrument.judgeModel;
     } else {
       const workload = await loadWorkloadFor(parsed.id, root);
       declaration = (workload.metrics ?? []).find((m) => m.name === name);
@@ -170,7 +172,7 @@ export async function declaredGradersFor(suite: EvalSuite, root: string): Promis
     }
     const file = await graderFile(root, declaration.grader.argv);
     if (!file) throw new Error(`metric "${name}" declares the grader \`${declaration.grader.argv.join(" ")}\`, and no argument of it is a file under the definition`);
-    out.push({ declaration, file });
+    out.push({ declaration, file, ...(judgeModel ? { judgeModel } : {}) });
   }
   return out;
 }
@@ -209,7 +211,7 @@ export async function fingerprintFor(exec: Exec, root: string, options: { dispat
   const rev = await exec("git", ["rev-parse", "HEAD"], { cwd: root });
   const [policy, recovery, routing, interaction] = await Promise.all([loadPolicy(options.policyPath), loadRecoveryPolicy(), loadRoutingPolicy(), loadInteractionPolicy()]);
   const graders: GraderFingerprint[] = [];
-  for (const g of options.graders ?? []) graders.push({ metric: g.declaration.name, argv: [...g.declaration.grader.argv], file: g.file, sha256: await fileSha256(root, g.file) });
+  for (const g of options.graders ?? []) graders.push({ metric: g.declaration.name, argv: [...g.declaration.grader.argv], file: g.file, sha256: await fileSha256(root, g.file), ...(g.judgeModel ? { judgeModel: g.judgeModel } : {}) });
   return {
     node: process.version, platform: process.platform, arch: process.arch,
     pi: (await hostPin(undefined, root))?.pin ?? "none",
@@ -315,7 +317,7 @@ export async function runSuite(exec: Exec, options: RunSuiteOptions): Promise<Ev
           };
           const outcome = [await boundaryViolations(exec, ctx), await signatureDrift(exec, ctx), await vocabularyDrift(exec, ctx), await memoryRules(exec, ctx), await memoryFacts(ctx), await suiteWeakened(exec, ctx)];
           // The declared graders run after the unit like the built-in outcome graders, over the instance, never over the report.
-          const measured = declared.length ? await runDeclaredGraders(exec, { root, instance, graders: declared }) : [];
+          const measured = declared.length ? await runDeclaredGraders(exec, { root, instance, unitId: task.contract.unitId, graders: declared }) : [];
           const run: EvalRun = {
             arm: arm.name, repetition, task: task.contract.unitId, unitId: task.contract.unitId,
             outcome: final.status === "closed" ? "closed" : final.status === "refused" ? "refused" : "blocked",
