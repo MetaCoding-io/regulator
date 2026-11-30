@@ -386,3 +386,87 @@ test("the consent gate reads the profile the dispatcher names in the `profile` f
     assert.equal(result?.block ?? false, blocked, `${name} ${p}`);
   }
 });
+
+test("propose_policy_change accepts a grounded HarnessEdit (#108 slice 4) without mutating advice, and refuses malformed or unresolvable harness-edit payloads", async (t) => {
+  const { AuditLog, ExecutionStore, appendSignal } = await import("@metacoding.io/regulator-core");
+  const { isHarnessEdit } = await import("@metacoding.io/regulator-protocol");
+  const repo = await protectedRepo(t);
+  let clock = Date.parse("2026-11-10T10:00:00.000Z");
+  const tick = () => (clock += 1000);
+  const store = new ExecutionStore(repo, tick);
+  await store.createUnit({
+    kind: "task", id: "tc-he", version: 1, unitId: "u-he", unitType: "implement",
+    workload: { name: "software-development", version: 1 }, objective: "fix", constraintRefs: [],
+    fixed: [], delegated: [], unresolved: [], expectedEvidence: [],
+    provenance: { createdBy: "S3", createdAt: new Date(clock).toISOString() },
+  });
+  await store.transition("u-he", "dispatch");
+  await store.recordAttempt({ unitId: "u-he", contractVersion: 1, startedAt: new Date(clock).toISOString(), endedAt: new Date(clock + 1000).toISOString(), outcome: "check-failure", detail: "run_tests failed" });
+  await store.transition("u-he", "attempt-failed", "check-failure");
+  const rev = (await gitExec("git", ["rev-parse", "HEAD"], { cwd: repo })).stdout.trim();
+  const audit = new AuditLog(repo);
+  await audit.appendEvidence({
+    id: "ev-he", unitId: "u-he", attempt: 1, contract: { id: "tc-he", version: 1 }, check: "run_tests", class: "test",
+    criteria: [], verdict: "fail", observation: "1 failed", revision: rev,
+    environment: { node: "v22", platform: "linux", arch: "x64" }, producedBy: "S3*", at: new Date(clock).toISOString(),
+  });
+  await appendSignal(repo, {
+    id: "pred-he", timestamp: new Date(clock).toISOString(), source: "S4", kind: "intelligence-signal", channel: "intelligence",
+    destination: "S3", severity: "advisory", subject: "advice/implement.md: run tests before reporting",
+    observation: "u-he failed closeout checks", claim: "fewer refusals", confidence: "medium",
+    evidence: [{ class: "file", ref: ".regulator/audit.ndjson" }],
+    prediction: {
+      metric: "refusals", baseline: { arm: "control" }, direction: "lower", magnitude: 1, probability: 0.7,
+      horizons: [{ kind: "probe", arm: "advised", disconfirmedBy: 2 }, { kind: "live", unitTypes: ["implement"], count: 3, disconfirmedBy: 2 }],
+    },
+  });
+
+  const { pi, handlers, tools } = mockPi();
+  createAuthorityExtension({ now: tick })(pi);
+  const { ctx } = ctxFor(repo);
+  await handlers.get("session_start")!({ type: "session_start", reason: "startup" }, ctx);
+  const propose = tools.get("propose_policy_change")!;
+  const advicePath = path.join(repo, "regulator/advice/implement.md");
+  const adviceBefore = await readFile(advicePath, "utf8");
+
+  const validEdit = {
+    kind: "harness-edit" as const,
+    diagnosis: [{ unit: "u-he", attempt: 1, revision: rev, moment: "attempt-failed" as const, evidence: ["ev-he"], signals: [] }],
+    change: { profile: "implement", diff: "+ Run the full test suite before calling report_result." },
+    prediction: "pred-he",
+  };
+  const out = await propose.execute("he-ok", {
+    subject: "advice/implement.md: run tests before reporting",
+    rationale: "unit u-he failed closeout because tests were not run",
+    requestedChange: validEdit,
+    severity: "advisory",
+  }, undefined as never, undefined as never, ctx as never);
+  assert.match((out.content[0] as { text: string }).text, /recorded on the proposal channel for S5\. Nothing has changed/);
+  assert.equal(await readFile(advicePath, "utf8"), adviceBefore, "propose_policy_change never mutates advice files");
+
+  const proposals = (await readSignals(repo)).filter((s) => s.kind === "policy-proposal");
+  assert.equal(proposals.length, 1);
+  assert.ok(isHarnessEdit(proposals[0]!.requestedChange));
+  assert.deepEqual(proposals[0]!.requestedChange, validEdit);
+
+  // Malformed harness-edit (missing prediction) is refused by schema.
+  await assert.rejects(
+    () => propose.execute("he-malformed", {
+      subject: "advice/implement.md", rationale: "r",
+      requestedChange: { kind: "harness-edit", diagnosis: validEdit.diagnosis, change: validEdit.change } as never,
+      severity: "advisory",
+    }, undefined as never, undefined as never, ctx as never),
+    /Invalid harness-edit/,
+  );
+
+  // Unresolvable harness-edit (missing unit / unknown profile / missing prediction) is refused by checkHarnessEdit, writing nothing.
+  await assert.rejects(
+    () => propose.execute("he-bad-ref", {
+      subject: "advice/implement.md", rationale: "r",
+      requestedChange: { ...validEdit, diagnosis: [{ ...validEdit.diagnosis[0]!, unit: "u-missing" }], change: { profile: "nonexistent", diff: "+ x" }, prediction: "pred-missing" },
+      severity: "advisory",
+    }, undefined as never, undefined as never, ctx as never),
+    /harness-edit refused:.*unit "u-missing".*profile "nonexistent".*"pred-missing"/,
+  );
+  assert.equal((await readSignals(repo)).filter((s) => s.kind === "policy-proposal").length, 1, "refused edits leave no proposal in signals.ndjson");
+});
