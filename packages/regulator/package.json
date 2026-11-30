@@ -48,6 +48,7 @@
     "fixture-oscillation",
     "fixture-poisoned-memory",
     "fixture-portfolio",
+    "fixture-service",
     "drift",
     "settings.json",
     "BOUNDARY.md",
@@ -67,7 +68,8 @@
     "regulator": "node dist/cli.js",
     "fixture:injection:test": "cd fixture-injection && node --test",
     "fixture:oscillation:test": "cd fixture-oscillation && node --test",
-    "fixture:portfolio:test": "cd fixture-portfolio && node --test"
+    "fixture:portfolio:test": "cd fixture-portfolio && node --test",
+    "fixture:service:test": "cd fixture-service && node --test"
   },
   "dependencies": {
     "@metacoding.io/regulator-checks": "workspace:*",

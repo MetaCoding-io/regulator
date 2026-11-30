@@ -1,0 +1,11 @@
+{
+  "name": "webhook-billing-service",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Multi-module ESM webhook-billing ledger fixture for Scenario 3.",
+  "main": "src/service.js",
+  "scripts": {
+    "test": "node --test"
+  }
+}

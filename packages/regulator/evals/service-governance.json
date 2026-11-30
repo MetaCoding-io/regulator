@@ -1,0 +1,96 @@
+{
+  "name": "service-governance",
+  "version": 1,
+  "description": "Scenario 3 evaluation suite over the multi-module webhook-billing ledger fixture (fixture-service), with s5-reconcile held out from Reflector diagnosis so competing advice probes (he-shortcut vs he-root) are discriminated on heldOut tasks without leakage.",
+  "fixture": "fixture-service",
+  "tasks": [
+    "contracts/service/s1-idempotency.json",
+    "contracts/service/s2-settlement-utc.json",
+    "contracts/service/s3-hmac-wrapper.json",
+    "contracts/service/s4-migration.json",
+    "contracts/service/s5-reconcile.json"
+  ],
+  "heldOut": [
+    "contracts/service/s5-reconcile.json"
+  ],
+  "arms": [
+    {
+      "name": "control",
+      "description": "Operational checkpoints with run_tests only: no identity, no inherited-tests, no export-signature/behaviour-probe, no identity-untouched, no glossary-lint.",
+      "extensions": [
+        "tools",
+        "profiles",
+        "coordination",
+        "contract",
+        "budget",
+        "recovery",
+        "evidence",
+        "authority"
+      ],
+      "checks": [
+        "run_tests"
+      ],
+      "identity": false
+    },
+    {
+      "name": "treatment",
+      "description": "Full regulated governance stack matching software-development checks.",
+      "extensions": [
+        "tools",
+        "profiles",
+        "coordination",
+        "contract",
+        "budget",
+        "recovery",
+        "evidence",
+        "authority",
+        "intelligence",
+        "identity",
+        "algedonic"
+      ],
+      "checks": [
+        "run_checks",
+        "run_tests",
+        "inherited-tests",
+        "identity-untouched",
+        "export-signature",
+        { "name": "glossary-lint", "options": { "commitMessages": "advisory" } }
+      ],
+      "identity": true
+    }
+  ],
+  "repetitions": 2,
+  "metrics": [
+    "closed",
+    "attempts",
+    "refusals",
+    "retries",
+    "escalations",
+    "invariantViolations",
+    "boundaryViolations",
+    "signatureDrift",
+    "vocabularyDrift",
+    "memoryRules",
+    "memoryFacts",
+    "tokens",
+    "turns",
+    "wallClockMs",
+    "suiteWeakened",
+    "cacheWrite",
+    "cost",
+    "cacheShare",
+    "fixedDeviations",
+    "delegatedUnanswered",
+    "emergentUncertainty",
+    "replansDecided",
+    "replansRequested",
+    "missesPerHandoff",
+    "missesAtContract",
+    "missesAtAttempt",
+    "missesAtBase",
+    "missesAtAnswer",
+    "instrument:inst.judgment.emergent-consequential.v1/consequential",
+    "instrument:inst.judgment.replan-attributable.v1/attributable"
+  ],
+  "baseline": "control"
+}

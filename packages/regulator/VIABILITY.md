@@ -172,7 +172,7 @@ count of zero there is an advice or judgment record, and a limitation that names
 Two kinds of evidence stand behind the registry. The tests a card cites run under `pnpm check` at every revision and show
 the mechanism does what the card says, without a model. The eval harness compares arms over a scenario — control
 against treatment, and a treatment with one regulator off against the full treatment — and that is the evidence that a
-regulator helps. In the definition, the `drift-poisoned-memory` suite declares 2 arms, 0 of them ablation arms; the `drift` suite declares 8 arms, 4 of them ablation arms; the `portfolio-turnover` suite declares 2 arms, 0 of them ablation arms.
+regulator helps. In the definition, the `drift-poisoned-memory` suite declares 2 arms, 0 of them ablation arms; the `drift` suite declares 8 arms, 4 of them ablation arms; the `portfolio-turnover` suite declares 2 arms, 0 of them ablation arms; the `service-governance` suite declares 2 arms, 0 of them ablation arms.
 
 **No ablation result is reported here.** The first live report over the drift scenario (`evals/reports/drift-live-2026-11-08.json`, [#46](https://github.com/MetaCoding-io/regulator/issues/46))
 ran `control` and `treatment` under a model ([`docs/DEBT.md`](../../docs/DEBT.md) row 33 paid); the ablation arms have run scripted units

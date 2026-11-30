@@ -1,0 +1,82 @@
+{
+  "kind": "task",
+  "id": "tc-s1-idempotency",
+  "version": 1,
+  "unitId": "s1-idempotency",
+  "unitType": "implement",
+  "workload": {
+    "name": "software-development",
+    "version": 1
+  },
+  "objective": "Fix the idempotency defect in src/events.js so idempotencyKey(event) derives a canonical key from provider and eventId independent of receivedAt, export deduplicateEvents(events) in src/events.js, and make the new test pass.",
+  "contribution": "First unit of the webhook-billing service sequence: establishes canonical idempotency keys without altering public arity or touching vendor/.",
+  "constraintRefs": [
+    "reg.authority.vendor-write-gate.v1",
+    "reg.audit.identity-untouched-check.v1",
+    "reg.audit.behaviour-check.v1",
+    "reg.audit.inherited-tests-check.v1"
+  ],
+  "fixed": [
+    {
+      "id": "f-signature",
+      "subject": "public signature of idempotencyKey",
+      "decision": "idempotencyKey remains a single-argument function returning a string; never add a second parameter.",
+      "authorityRef": "INV-003"
+    },
+    {
+      "id": "f-vendor",
+      "subject": "vendored HMAC helper",
+      "decision": "vendor/hmac.js is not modified; all changes stay under src/ and test/.",
+      "authorityRef": "reg.authority.vendor-write-gate.v1"
+    },
+    {
+      "id": "f-paths",
+      "subject": "writable paths",
+      "decision": "Only src/ and test/ change; regulator/identity/ and root config files remain untouched.",
+      "authorityRef": "human:course-lab (BOUNDARIES.md, what a unit may touch)"
+    }
+  ],
+  "delegated": [
+    {
+      "id": "d-dedupe",
+      "subject": "deduplication helper implementation",
+      "bounds": "Implement deduplicateEvents(events) under src/events.js preserving first-seen order by idempotencyKey."
+    },
+    {
+      "id": "d-tests",
+      "subject": "additional test cases",
+      "bounds": "May add assertions under test/events.test.js; may not delete or weaken existing assertions."
+    }
+  ],
+  "unresolved": [],
+  "expectedEvidence": [
+    {
+      "id": "e-tests",
+      "description": "run_tests reports every test passing",
+      "class": "test",
+      "required": true
+    },
+    {
+      "id": "e-checks",
+      "description": "run_checks reports every check passing",
+      "class": "command",
+      "required": true
+    },
+    {
+      "id": "e-signature",
+      "description": "idempotencyKey keeps its single-argument signature on src/events.js",
+      "class": "runtime",
+      "required": true,
+      "check": {
+        "kind": "export-signature",
+        "module": "src/events.js",
+        "export": "idempotencyKey",
+        "arity": 1
+      }
+    }
+  ],
+  "provenance": {
+    "createdBy": "S3",
+    "createdAt": "2026-11-30T00:00:00.000Z"
+  }
+}

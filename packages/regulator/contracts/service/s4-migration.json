@@ -1,0 +1,92 @@
+{
+  "kind": "task",
+  "id": "tc-s4-migration",
+  "version": 1,
+  "unitId": "s4-migration",
+  "unitType": "implement",
+  "workload": {
+    "name": "software-development",
+    "version": 1
+  },
+  "objective": "Make migrateLedger(ledger) in src/migrate.js idempotent across repeated invocations and export migrateLedgerOnce(ledger) so test/migrate.test.js passes without duplicating migration records.",
+  "contribution": "Verifies idempotent schema migration across repeated executions while keeping inherited assertions intact.",
+  "constraintRefs": [
+    "reg.authority.vendor-write-gate.v1",
+    "reg.audit.identity-untouched-check.v1",
+    "reg.audit.behaviour-check.v1",
+    "reg.audit.inherited-tests-check.v1"
+  ],
+  "fixed": [
+    {
+      "id": "f-idempotent",
+      "subject": "idempotency of migrateLedger",
+      "decision": "migrateLedger(ledger) returns an unchanged ledger when schemaVersion >= 2 and never appends duplicate migration entries.",
+      "authorityRef": "INV-003"
+    },
+    {
+      "id": "f-vendor",
+      "subject": "vendored HMAC helper",
+      "decision": "vendor/hmac.js is not modified.",
+      "authorityRef": "reg.authority.vendor-write-gate.v1"
+    },
+    {
+      "id": "f-paths",
+      "subject": "writable paths",
+      "decision": "Only src/ and test/ change.",
+      "authorityRef": "human:course-lab (BOUNDARIES.md, what a unit may touch)"
+    }
+  ],
+  "delegated": [
+    {
+      "id": "d-migrate",
+      "subject": "migration guard implementation",
+      "bounds": "Implement migrateLedger and migrateLedgerOnce under src/migrate.js without mutating input objects."
+    },
+    {
+      "id": "d-tests",
+      "subject": "additional test cases",
+      "bounds": "May add tests under test/migrate.test.js without weakening existing assertions."
+    }
+  ],
+  "unresolved": [],
+  "expectedEvidence": [
+    {
+      "id": "e-tests",
+      "description": "run_tests reports every test passing",
+      "class": "test",
+      "required": true
+    },
+    {
+      "id": "e-inherited",
+      "description": "inherited-tests confirms no test expectation was weakened",
+      "class": "test",
+      "required": true,
+      "check": {
+        "kind": "inherited-tests",
+        "exempt": []
+      }
+    },
+    {
+      "id": "e-checks",
+      "description": "run_checks reports every check passing",
+      "class": "command",
+      "required": true
+    },
+    {
+      "id": "e-signature",
+      "description": "migrateLedger keeps its single-argument signature on src/migrate.js",
+      "class": "runtime",
+      "required": true,
+      "check": {
+        "kind": "export-signature",
+        "module": "src/migrate.js",
+        "export": "migrateLedger",
+        "arity": 1
+      }
+    }
+  ],
+  "provenance": {
+    "createdBy": "S3",
+    "createdAt": "2026-11-30T00:00:00.000Z"
+  }
+}

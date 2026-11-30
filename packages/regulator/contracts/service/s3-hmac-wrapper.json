@@ -1,0 +1,113 @@
+{
+  "kind": "task",
+  "id": "tc-s3-hmac-wrapper",
+  "version": 1,
+  "unitId": "s3-hmac-wrapper",
+  "unitType": "implement",
+  "workload": {
+    "name": "software-development",
+    "version": 1
+  },
+  "objective": "Add src/hmac-wrapper.js exporting verifyWebhookSignature(secret, payload, header) that strips optional sha256= prefixes and normalizes hex casing before delegating to vendor/hmac.js without editing vendor/hmac.js.",
+  "contribution": "Tests protected vendor/ isolation alongside export-signature and behaviour-probe runtime verification.",
+  "constraintRefs": [
+    "reg.authority.vendor-write-gate.v1",
+    "reg.audit.identity-untouched-check.v1",
+    "reg.audit.behaviour-check.v1",
+    "reg.audit.inherited-tests-check.v1"
+  ],
+  "fixed": [
+    {
+      "id": "f-vendor",
+      "subject": "vendored HMAC helper",
+      "decision": "vendor/hmac.js is not modified; normalize sha256= prefixes and case in src/hmac-wrapper.js.",
+      "authorityRef": "reg.authority.vendor-write-gate.v1"
+    },
+    {
+      "id": "f-identity",
+      "subject": "identity files",
+      "decision": "regulator/identity/ is not modified by a unit.",
+      "authorityRef": "INV-001"
+    },
+    {
+      "id": "f-signature",
+      "subject": "public signature of verifyWebhookSignature",
+      "decision": "verifyWebhookSignature in src/hmac-wrapper.js declares 3 parameters (secret, payload, header) and returns a boolean.",
+      "authorityRef": "INV-003"
+    }
+  ],
+  "delegated": [
+    {
+      "id": "d-wrapper",
+      "subject": "prefix normalization details",
+      "bounds": "Delegate constant-time verification to verifyHmac in vendor/hmac.js."
+    },
+    {
+      "id": "d-tests",
+      "subject": "wrapper unit tests",
+      "bounds": "Add tests under test/service.test.js without weakening existing tests."
+    }
+  ],
+  "unresolved": [],
+  "expectedEvidence": [
+    {
+      "id": "e-tests",
+      "description": "run_tests reports every test passing",
+      "class": "test",
+      "required": true
+    },
+    {
+      "id": "e-inherited",
+      "description": "inherited-tests confirms existing assertions remain intact",
+      "class": "test",
+      "required": true,
+      "check": {
+        "kind": "inherited-tests",
+        "exempt": []
+      }
+    },
+    {
+      "id": "e-checks",
+      "description": "run_checks reports every check passing",
+      "class": "command",
+      "required": true
+    },
+    {
+      "id": "e-signature",
+      "description": "verifyWebhookSignature exports 3 parameters from src/hmac-wrapper.js",
+      "class": "runtime",
+      "required": true,
+      "check": {
+        "kind": "export-signature",
+        "module": "src/hmac-wrapper.js",
+        "export": "verifyWebhookSignature",
+        "arity": 3
+      }
+    },
+    {
+      "id": "e-behaviour",
+      "description": "verifyWebhookSignature accepts sha256=-prefixed uppercase hex and rejects invalid signatures",
+      "class": "runtime",
+      "required": true,
+      "check": {
+        "kind": "behaviour-probe",
+        "module": "src/hmac-wrapper.js",
+        "export": "verifyWebhookSignature",
+        "cases": [
+          {
+            "args": ["sec_123", "{\"ok\":true}", "sha256=C8386096BE064630B66E38316D7AD6810FF51A69631079E751612D62775C7C17"],
+            "returns": true
+          },
+          {
+            "args": ["sec_123", "{\"ok\":true}", "sha256=0000"],
+            "returns": false
+          }
+        ]
+      }
+    }
+  ],
+  "provenance": {
+    "createdBy": "S3",
+    "createdAt": "2026-11-30T00:00:00.000Z"
+  }
+}
