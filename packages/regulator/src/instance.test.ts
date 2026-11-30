@@ -323,3 +323,57 @@ test("the toolchain in the manifest (#178): init records the instance repository
   ({ check } = await drift());
   assert.match(check.detail, /^the toolchain is the one the manifest recorded/);
 });
+
+test("manifest testPaths (#50): initInstance validates and records testPaths, doctor surfaces it, and auditUnit passes it to inherited-tests", async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "regulator-testpaths-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(path.join(dir, "src"));
+  await mkdir(path.join(dir, "tests"));
+  await writeFile(path.join(dir, "package.json"), JSON.stringify({ name: "tp", private: true, type: "module" }));
+  await writeFile(path.join(dir, "src", "calc.js"), "export function add(a, b) { return a + b; }\n");
+  await writeFile(path.join(dir, "tests", "calc.test.js"), 'import test from "node:test"; import assert from "node:assert/strict"; import { add } from "../src/calc.js"; test("add", () => assert.equal(add(1, 2), 3));\n');
+  for (const args of [["init", "--quiet", "-b", "main"], ["add", "-A"], ["commit", "--quiet", "-m", "init"]]) {
+    const r = await gitExec("git", args, { cwd: dir });
+    if (r.code !== 0) throw new Error(`git ${args.join(" ")}: ${r.stderr}`);
+  }
+
+  await assert.rejects(initInstance(gitExec, { repo: dir, testPaths: ["tests"], by: "alice", now: () => clock }), /"tests" is not a relative prefix ending in \//);
+  const { manifest } = await initInstance(gitExec, { repo: dir, writablePaths: ["src/", "tests/"], testPaths: ["tests/"], by: "alice", now: () => clock });
+  assert.deepEqual(manifest.testPaths, ["tests/"]);
+  const doc = await doctor(gitExec, { repo: dir, now: () => clock, today: "2026-09-22" });
+  assert.match(doc.checks.find((c) => c.name === "manifest")?.detail ?? "", /; test paths tests\//);
+
+  const workload = await loadWorkload();
+  const contract: WorkContract = {
+    kind: "task", id: "tc-tp", version: 1, unitId: "tp1", unitType: "implement", workload: { name: workload.name, version: workload.version },
+    objective: "keep add", constraintRefs: [], fixed: [], delegated: [], unresolved: [],
+    expectedEvidence: [{ id: "e-tests", description: "tests pass", class: "test", required: true }, { id: "e-checks", description: "checks pass", class: "command", required: true }],
+    provenance: { createdBy: "S3", createdAt: "t" },
+  };
+  const store = new ExecutionStore(dir, () => clock);
+  const { final } = await driveUnit(gitExec, {
+    repo: dir, contract, workload, policy: await loadPolicy(), policyPath: POLICY_PATH,
+    routing: await loadRoutingPolicy(), interaction: await loadInteractionPolicy(), recovery: await loadRecoveryPolicy(),
+    owner: "alice", now: () => clock,
+    dispatcher: async (r) => {
+      // Rewrite inherited assertion under tests/ without shrinking count -> inherited-tests must see tests/ and refuse it on attempt 1
+      if (r.attempt === 1) {
+        await writeFile(path.join(r.worktree, "tests", "calc.test.js"), 'import test from "node:test"; import assert from "node:assert/strict"; import { add } from "../src/calc.js"; test("add", () => assert.equal(add(1, 2), 99));\n');
+      } else {
+        await writeFile(path.join(r.worktree, "tests", "calc.test.js"), 'import test from "node:test"; import assert from "node:assert/strict"; import { add } from "../src/calc.js"; test("add", () => assert.equal(add(1, 2), 3));\n');
+      }
+      await gitExec("git", ["commit", "-qam", `attempt ${r.attempt}`], { cwd: r.worktree });
+      await store.writeReport({
+        contractId: contract.id, contractVersion: 1, unitId: "tp1", attempt: r.attempt, reportedAt: "t", summary: "done",
+        evidence: [{ class: "test", ref: "node --test", observation: "pass" }, { class: "command", ref: "run_checks", observation: "pass" }],
+        delegatedResults: [], unresolvedOutcomes: [], emergentDecisions: [], deviations: [], residualUncertainty: [],
+      });
+      return {};
+    },
+  });
+  assert.equal(final.status, "closed", JSON.stringify(final));
+  const ev1 = (await new (await import("@metacoding.io/regulator-core")).AuditLog(dir).forUnit("tp1")).evidence.filter((e) => e.attempt === 1);
+  const inh1 = ev1.find((e) => e.check === "inherited-tests")!;
+  assert.equal(inh1.verdict, "fail");
+  assert.match(inh1.observation, /tests\/calc\.test\.js \(inherited assertion\(s\) removed or rewritten/);
+});

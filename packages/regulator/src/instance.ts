@@ -74,6 +74,7 @@ export interface InitInstanceOptions {
   definitionRoot?: string;
   writablePaths?: readonly string[];
   protectedPaths?: readonly string[];
+  testPaths?: readonly string[];
   by: string;
   now?: () => number;
 }
@@ -94,8 +95,8 @@ export async function initInstance(exec: Exec, options: InitInstanceOptions): Pr
   if (inside.code !== 0 || inside.stdout.trim() !== "true") throw new Error(`${repo} is not a git repository; init the repository first — the harness installs into one, it does not create one`);
   if (await readManifest(repo)) throw new Error(`${repo} is already an instance (${INSTANCE_MANIFEST_RELATIVE_PATH} exists); there is no re-init, only a definition upgrade by a person`);
   if (!(await isClean(exec, repo))) throw new Error("the repository has uncommitted changes; init commits the identity on its own and needs a clean tree");
-  for (const p of [...(options.writablePaths ?? []), ...(options.protectedPaths ?? [])]) {
-    if (!p.endsWith("/") || p.startsWith("/") || p.includes("..")) throw new Error(`"${p}" is not a relative prefix ending in /`);
+  for (const p of [...(options.writablePaths ?? []), ...(options.protectedPaths ?? []), ...(options.testPaths ?? [])]) {
+    if (!p.endsWith("/") || p.startsWith("/") || p.includes("..") || p.includes("\\")) throw new Error(`"${p}" is not a relative prefix ending in /`);
   }
 
   // The definition must pass its own check before it is installed anywhere.
@@ -132,6 +133,7 @@ export async function initInstance(exec: Exec, options: InitInstanceOptions): Pr
     definition: { root: definitionRoot, name: DEFINITION_NAME, registry: registry.records.length, harnessRevision: rev.code === 0 ? rev.stdout.trim() : "unknown", pi: await definitionPin(definitionRoot), ...(packageVersion ? { packageVersion } : {}) },
     ...(options.writablePaths?.length ? { writablePaths: [...options.writablePaths] } : {}),
     ...(options.protectedPaths?.length ? { protectedPaths: [...options.protectedPaths] } : {}),
+    ...(options.testPaths?.length ? { testPaths: [...options.testPaths] } : {}),
     // The toolchain the instance's repository names now (#178): what doctor's environment-drift reads against, as information.
     ...(toolchain ? { toolchain } : {}),
     initializedAt: new Date(now()).toISOString(), initializedBy: options.by,
@@ -211,7 +213,7 @@ export async function doctor(exec: Exec, options: DoctorOptions = {}): Promise<D
       // The package version and the upgrade history (#53): which evidence the instance's definition rests on, read from the manifest.
       const last = manifest?.upgrades?.at(-1);
       const history = manifest ? `; package ${manifest.definition.packageVersion ?? "version not recorded (a manifest written before `regulator upgrade` existed)"}; ${manifest.upgrades?.length ? `upgraded ${manifest.upgrades.length}× — last ${last!.at.slice(0, 10)} by ${last!.by}, ${last!.from.packageVersion}@${last!.from.harnessRevision.slice(0, 7)} → ${last!.to.packageVersion}@${last!.to.harnessRevision.slice(0, 7)}, checked against ${last!.report === "none" ? "no report" : `report ${last!.reportFile ?? last!.report.slice(0, 12)}`}` : "never upgraded"}` : "";
-      check("manifest", manifest !== undefined, manifest ? `definition ${manifest.definition.name} at ${manifest.definition.harnessRevision.slice(0, 7)}, ${manifest.definition.registry} regulators, pi ${manifest.definition.pi}; initialized ${manifest.initializedAt.slice(0, 10)} by ${manifest.initializedBy}${manifest.writablePaths ? `; writable ${manifest.writablePaths.join(", ")}` : ""}${manifest.protectedPaths ? `; protected ${manifest.protectedPaths.join(", ")}` : ""}${history}` : `no ${INSTANCE_MANIFEST_RELATIVE_PATH}: run \`regulator init\``);
+      check("manifest", manifest !== undefined, manifest ? `definition ${manifest.definition.name} at ${manifest.definition.harnessRevision.slice(0, 7)}, ${manifest.definition.registry} regulators, pi ${manifest.definition.pi}; initialized ${manifest.initializedAt.slice(0, 10)} by ${manifest.initializedBy}${manifest.writablePaths ? `; writable ${manifest.writablePaths.join(", ")}` : ""}${manifest.protectedPaths ? `; protected ${manifest.protectedPaths.join(", ")}` : ""}${manifest.testPaths?.length ? `; test paths ${manifest.testPaths.join(", ")}` : ""}${history}` : `no ${INSTANCE_MANIFEST_RELATIVE_PATH}: run \`regulator init\``);
     } catch (error) {
       check("manifest", false, (error as Error).message);
     }

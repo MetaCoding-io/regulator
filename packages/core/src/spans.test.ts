@@ -83,3 +83,21 @@ test("the span projection reads every log the instance keeps — never the trans
   assert.equal(unit!.events[1]!.attributes[VSM_ATTR.policyVersion], 1);
   assert.deepEqual(await projectSpans(await root(t)), [], "an empty instance projects nothing");
 });
+
+test("behaviour-probe evidence spans map to reg.audit.behaviour-check.v1 (#54)", async (t) => {
+  const dir = await root(t);
+  const store = new ExecutionStore(dir);
+  await store.createUnit(contract);
+  await store.recordAttempt({ unitId: "u1", contractVersion: 1, startedAt: "2026-09-22T12:00:01.000Z", endedAt: "2026-09-22T12:00:05.000Z", outcome: "reported", sessionId: "s1" });
+  const audit = new AuditLog(dir);
+  await audit.appendEvidence({
+    id: "ev-probe", unitId: "u1", attempt: 1, contract: { id: "tc-1", version: 1 },
+    check: "behaviour-probe:e-behaviour", class: "runtime", criteria: ["e-behaviour"], verdict: "pass",
+    observation: "slugify passed 1 behaviour probe case(s)", revision: "abc1234",
+    environment: { node: "v22", platform: "linux", arch: "x64" }, producedBy: "S3*", at: "2026-09-22T12:00:04.000Z",
+  });
+  const spans = await projectSpans(dir);
+  const probeSpan = spans.find((s) => s.name === "execute_tool behaviour-probe:e-behaviour")!;
+  assert.ok(probeSpan);
+  assert.equal(probeSpan.attributes[VSM_ATTR.regulator], "reg.audit.behaviour-check.v1");
+});

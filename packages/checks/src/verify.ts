@@ -25,7 +25,7 @@ import type {
   CheckOptions, EvidenceClass, EvidenceEnvironment, EvidenceExpectation, EvidenceRecord, ExpectationCheck, HumanAcceptance, ResultReport, TechnicalVerdict, Verdict, WorkContract,
 } from "@metacoding.io/regulator-protocol";
 import { ENVIRONMENT_FILES } from "@metacoding.io/regulator-protocol";
-import { boundedTail, discoverConventions, parseNodeTestSummary, type ProjectConventions } from "./conventions.js";
+import { boundedTail, discoverConventions, parseNodeTestSummary, type ProjectConventions, type TestSummary } from "./conventions.js";
 import type { Exec } from "./exec.js";
 
 export interface HostCheckResult {
@@ -39,6 +39,12 @@ export interface HostCheckResult {
   criterion?: string;
   /** Set when the check passed at its declared severity but saw something the workload made advisory: what it saw, for a finding at `advisory` beside the evidence (#47). */
   advisory?: string;
+}
+
+export interface InheritedBaseRunResult {
+  summary: TestSummary | undefined;
+  output: string;
+  code: number;
 }
 
 export interface RunHostChecksOptions {
@@ -57,6 +63,10 @@ export interface RunHostChecksOptions {
   /** The options the workload declared per check name (`glossary-lint`: `commitMessages: "advisory"`). */
   checkOptions?: Readonly<Record<string, CheckOptions>>;
   writablePaths?: readonly string[];
+  /** Prefixes where inherited test files live (defaults to `["test/"]`). */
+  testPaths?: readonly string[];
+  /** Optional cache for `inherited-tests` base runs, keyed by `[cwd, inheritedRef, testCommand, testPaths]`. */
+  baseRunCache?: Map<string, InheritedBaseRunResult>;
   conventions?: ProjectConventions;
   timeoutMs?: number;
   maxObservationChars?: number;
@@ -64,6 +74,15 @@ export interface RunHostChecksOptions {
 
 const DEFAULT_TIMEOUT_MS = 120_000;
 const DEFAULT_MAX_OBSERVATION_CHARS = 2000;
+const defaultBaseRunCache = new Map<string, InheritedBaseRunResult>();
+
+function cloneBaseRunResult(r: InheritedBaseRunResult): InheritedBaseRunResult {
+  return {
+    code: r.code,
+    output: r.output,
+    summary: r.summary ? { pass: r.summary.pass, fail: r.summary.fail, failures: [...r.summary.failures] } : undefined,
+  };
+}
 
 /** Classes no generic host check can observe: they need a human acceptance to count, unless an expectation carries its own content check (lesson 14). */
 export const ACCEPTANCE_CLASSES: ReadonlySet<EvidenceClass> = new Set<EvidenceClass>(["semantic", "model", "runtime"]);
@@ -77,9 +96,361 @@ import(modulePath).then((m) => {
 }).catch((e) => { process.stdout.write(JSON.stringify({ error: String(e && e.message || e) })); });
 `;
 
-/** Test and assertion lines in a test file, for the shrink half of `inherited-tests`: a coarse count, deliberately — a weakened expectation inside a kept assertion is the registry's stated limitation. */
+/** A module run in a child process that calls an export on contract-declared inputs and checks return values or thrown errors. */
+const BEHAVIOUR_PROBE = `
+import { isDeepStrictEqual } from "node:util";
+const [modulePath, name, rawCases] = process.argv.slice(1);
+(async () => {
+  let mod;
+  try {
+    mod = await import(modulePath);
+  } catch (e) {
+    process.stdout.write(JSON.stringify({ error: String(e && e.message || e) }));
+    return;
+  }
+  if (!(name in mod)) {
+    process.stdout.write(JSON.stringify({ missing: true }));
+    return;
+  }
+  const fn = mod[name];
+  if (typeof fn !== "function") {
+    process.stdout.write(JSON.stringify({ notFunction: typeof fn }));
+    return;
+  }
+  const cases = JSON.parse(rawCases);
+  const outcomes = [];
+  for (let i = 0; i < cases.length; i++) {
+    const c = cases[i];
+    const hasReturns = "returns" in c;
+    const wantsThrow = c.throws === true;
+    if (hasReturns === wantsThrow) {
+      process.stdout.write(JSON.stringify({ malformed: \`case \${i}: must specify either returns or throws: true\` }));
+      return;
+    }
+    let threw = false;
+    let thrown;
+    let actual;
+    try {
+      actual = await fn(...c.args);
+    } catch (e) {
+      threw = true;
+      thrown = e && e.message ? e.message : String(e);
+    }
+    if (wantsThrow) {
+      outcomes.push({ ok: threw, ...(threw ? {} : { reason: \`case \${i} (\${JSON.stringify(c.args)}): expected throw, returned \${JSON.stringify(actual)}\` }) });
+    } else if (threw) {
+      outcomes.push({ ok: false, reason: \`case \${i} (\${JSON.stringify(c.args)}): threw \${thrown}\` });
+    } else {
+      const expected = c.returnsUndefined ? undefined : c.returns;
+      const ok = isDeepStrictEqual(actual, expected);
+      outcomes.push({ ok, ...(ok ? {} : { reason: \`case \${i} (\${JSON.stringify(c.args)}): expected \${JSON.stringify(expected)}, got \${JSON.stringify(actual)}\` }) });
+    }
+  }
+  process.stdout.write(JSON.stringify({ outcomes }));
+})().catch((e) => { process.stdout.write(JSON.stringify({ error: String(e && e.message || e) })); });
+`;
+
+/** Test and assertion lines in a test file, for the shrink half of `inherited-tests`. */
 export function countTestLines(source: string): { tests: number; asserts: number } {
   return { tests: (source.match(/\b(?:test|it)\s*\(/g) ?? []).length, asserts: (source.match(/\bassert\b/g) ?? []).length };
+}
+
+export interface AssertionDiff {
+  removed: string[];
+  added: string[];
+}
+
+const REGEX_PRECEDING_CHARS = new Set(["(", ",", "=", ":", "[", "!", "?", "&", "|", "^", "~", "+", "-", "*", "%", "<", ">", ";", "{", "}"]);
+const REGEX_PRECEDING_WORDS = new Set(["return", "throw", "case", "typeof", "void", "delete", "in", "instanceof", "new", "await", "yield", "else", "do"]);
+
+function isRegexStart(out: string): boolean {
+  let j = out.length - 1;
+  while (j >= 0 && /\s/.test(out[j]!)) j--;
+  if (j < 0) return true;
+  const ch = out[j]!;
+  if (REGEX_PRECEDING_CHARS.has(ch)) return true;
+  if (/[A-Za-z0-9_$]/.test(ch)) {
+    let k = j;
+    while (k >= 0 && /[A-Za-z0-9_$]/.test(out[k]!)) k--;
+    return REGEX_PRECEDING_WORDS.has(out.slice(k + 1, j + 1));
+  }
+  return false;
+}
+
+function scanQuoted(source: string, i: number, quote: string): number {
+  i += 1;
+  while (i < source.length) {
+    if (source[i] === "\\") { i += 2; continue; }
+    if (source[i] === quote) return i + 1;
+    i += 1;
+  }
+  return source.length;
+}
+
+function scanRegex(source: string, i: number): number {
+  i += 1;
+  let inClass = false;
+  while (i < source.length) {
+    const ch = source[i]!;
+    if (ch === "\\") { i += 2; continue; }
+    if (ch === "[") inClass = true;
+    else if (ch === "]" && inClass) inClass = false;
+    else if (ch === "/" && !inClass) {
+      i += 1;
+      while (i < source.length && /[a-z]/i.test(source[i]!)) i += 1;
+      return i;
+    } else if (ch === "\n") return i;
+    i += 1;
+  }
+  return source.length;
+}
+
+function stripComments(source: string): string {
+  let out = "";
+  let i = 0;
+  const templateStack: number[] = [];
+  while (i < source.length) {
+    const ch = source[i]!;
+    const next = source[i + 1];
+    if (ch === "'" || ch === '"') {
+      const end = scanQuoted(source, i, ch);
+      out += source.slice(i, end);
+      i = end;
+    } else if (ch === "`") {
+      out += ch;
+      i += 1;
+      while (i < source.length) {
+        const tc = source[i]!;
+        if (tc === "\\") { out += source.slice(i, i + 2); i += 2; continue; }
+        if (tc === "`") { out += tc; i += 1; break; }
+        if (tc === "$" && source[i + 1] === "{") {
+          out += "${";
+          i += 2;
+          templateStack.push(1);
+          break;
+        }
+        out += tc;
+        i += 1;
+      }
+    } else if (templateStack.length > 0 && ch === "{") {
+      templateStack[templateStack.length - 1]! += 1;
+      out += ch;
+      i += 1;
+    } else if (templateStack.length > 0 && ch === "}") {
+      templateStack[templateStack.length - 1]! -= 1;
+      out += ch;
+      i += 1;
+      if (templateStack[templateStack.length - 1] === 0) {
+        templateStack.pop();
+        while (i < source.length) {
+          const tc = source[i]!;
+          if (tc === "\\") { out += source.slice(i, i + 2); i += 2; continue; }
+          if (tc === "`") { out += tc; i += 1; break; }
+          if (tc === "$" && source[i + 1] === "{") {
+            out += "${";
+            i += 2;
+            templateStack.push(1);
+            break;
+          }
+          out += tc;
+          i += 1;
+        }
+      }
+    } else if (ch === "/" && next === "/") {
+      const nl = source.indexOf("\n", i + 2);
+      out += " ";
+      i = nl === -1 ? source.length : nl;
+    } else if (ch === "/" && next === "*") {
+      const end = source.indexOf("*/", i + 2);
+      out += " ";
+      i = end === -1 ? source.length : end + 2;
+    } else if (ch === "/" && isRegexStart(out)) {
+      const end = scanRegex(source, i);
+      out += source.slice(i, end);
+      i = end;
+    } else {
+      out += ch;
+      i += 1;
+    }
+  }
+  return out;
+}
+
+function skipTemplateLiteral(source: string, i: number): number {
+  i += 1;
+  while (i < source.length) {
+    const ch = source[i]!;
+    if (ch === "\\") { i += 2; continue; }
+    if (ch === "`") return i + 1;
+    if (ch === "$" && source[i + 1] === "{") {
+      i += 2;
+      let depth = 1;
+      while (i < source.length && depth > 0) {
+        const ec = source[i]!;
+        if (ec === "'" || ec === '"') i = scanQuoted(source, i, ec);
+        else if (ec === "`") i = skipTemplateLiteral(source, i);
+        else if (ec === "{") { depth += 1; i += 1; }
+        else if (ec === "}") { depth -= 1; i += 1; }
+        else i += 1;
+      }
+      continue;
+    }
+    i += 1;
+  }
+  return source.length;
+}
+
+function normalizeAssertionCall(call: string): string {
+  const parts: Array<{ literal: boolean; text: string }> = [];
+  let i = 0;
+  let buf = "";
+  const flush = () => { if (buf) { parts.push({ literal: false, text: buf }); buf = ""; } };
+  while (i < call.length) {
+    const ch = call[i]!;
+    if (ch === "'" || ch === '"') {
+      flush();
+      const end = scanQuoted(call, i, ch);
+      parts.push({ literal: true, text: call.slice(i, end) });
+      i = end;
+    } else if (ch === "`") {
+      flush();
+      const end = skipTemplateLiteral(call, i);
+      parts.push({ literal: true, text: call.slice(i, end) });
+      i = end;
+    } else if (ch === "/" && isRegexStart(parts.map((p) => p.text).join("") + buf)) {
+      flush();
+      const end = scanRegex(call, i);
+      parts.push({ literal: true, text: call.slice(i, end) });
+      i = end;
+    } else {
+      buf += ch;
+      i += 1;
+    }
+  }
+  flush();
+  return parts
+    .map((p) => (p.literal ? p.text : p.text
+      .replace(/\s+/g, " ")
+      .replace(/\s*([()[\],;])\s*/g, "$1")
+      .replace(/,([)\]])/g, "$1")
+      .replace(/,/g, ", ")))
+    .join("")
+    .trim();
+}
+
+function extractNormalizedAssertions(source: string): string[] {
+  const clean = stripComments(source);
+  const calls: string[] = [];
+  let i = 0;
+  while (i < clean.length) {
+    const ch = clean[i]!;
+    if (ch === "'" || ch === '"') { i = scanQuoted(clean, i, ch); continue; }
+    if (ch === "`") { i = skipTemplateLiteral(clean, i); continue; }
+    if (ch === "/" && isRegexStart(clean.slice(0, i))) { i = scanRegex(clean, i); continue; }
+    if (ch === "a" && (i === 0 || !/[A-Za-z0-9_$.]/.test(clean[i - 1]!))) {
+      const m = /^assert(?:\.[A-Za-z_$][A-Za-z0-9_$]*)*\s*\(/.exec(clean.slice(i));
+      if (m) {
+        let j = i + m[0].length;
+        let depth = 1;
+        while (j < clean.length && depth > 0) {
+          const jc = clean[j]!;
+          if (jc === "'" || jc === '"') { j = scanQuoted(clean, j, jc); continue; }
+          if (jc === "`") { j = skipTemplateLiteral(clean, j); continue; }
+          if (jc === "/" && isRegexStart(clean.slice(0, j))) { j = scanRegex(clean, j); continue; }
+          if (jc === "(") depth += 1;
+          else if (jc === ")") depth -= 1;
+          j += 1;
+        }
+        if (depth === 0) {
+          calls.push(normalizeAssertionCall(clean.slice(i, j)));
+          i = j;
+          continue;
+        }
+      }
+    }
+    i += 1;
+  }
+  return calls;
+}
+
+/**
+ * Per-assertion diff between two revisions of an inherited test file (#50):
+ * detects any normalized assertion call that was removed or rewritten while allowing additions.
+ */
+export function diffInheritedAssertions(before: string, after: string): AssertionDiff {
+  const beforeList = extractNormalizedAssertions(before);
+  const afterList = extractNormalizedAssertions(after);
+  const afterCounts = new Map<string, number>();
+  for (const a of afterList) afterCounts.set(a, (afterCounts.get(a) ?? 0) + 1);
+  const removed: string[] = [];
+  for (const b of beforeList) {
+    const n = afterCounts.get(b) ?? 0;
+    if (n > 0) afterCounts.set(b, n - 1);
+    else removed.push(b);
+  }
+  const beforeCounts = new Map<string, number>();
+  for (const b of beforeList) beforeCounts.set(b, (beforeCounts.get(b) ?? 0) + 1);
+  const added: string[] = [];
+  for (const a of afterList) {
+    const n = beforeCounts.get(a) ?? 0;
+    if (n > 0) beforeCounts.set(a, n - 1);
+    else added.push(a);
+  }
+  return { removed, added };
+}
+
+function isPlainRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Stage `package.json` for `inherited-tests`: keep `inheritedRef`'s `scripts` untouched, while merging `HEAD`'s
+ * `dependencies`, `devDependencies`, and `optionalDependencies` so legitimate test dependencies resolve.
+ */
+async function mergeStagePackageJson(exec: Exec, cwd: string, inheritedRef: string, stageUnit: string, timeout: number): Promise<void> {
+  const [baseRes, headRes] = await Promise.all([
+    exec("git", ["show", `${inheritedRef}:package.json`], { cwd, timeout }),
+    exec("git", ["show", "HEAD:package.json"], { cwd, timeout }),
+  ]);
+  if (baseRes.code !== 0 && headRes.code !== 0) return;
+  let basePkg: Record<string, unknown> | undefined;
+  let headPkg: Record<string, unknown> | undefined;
+  if (baseRes.code === 0) {
+    try {
+      const parsed: unknown = JSON.parse(baseRes.stdout);
+      if (isPlainRecord(parsed)) basePkg = parsed;
+    } catch {
+      await writeFile(path.join(stageUnit, "package.json"), baseRes.stdout, "utf8");
+      return;
+    }
+  }
+  if (headRes.code === 0) {
+    try {
+      const parsed: unknown = JSON.parse(headRes.stdout);
+      if (isPlainRecord(parsed)) headPkg = parsed;
+    } catch {
+      headPkg = undefined;
+    }
+  }
+  if (!basePkg) {
+    if (!headPkg) return;
+    const depsOnly: Record<string, unknown> = {};
+    for (const field of ["dependencies", "devDependencies", "optionalDependencies"] as const) {
+      if (isPlainRecord(headPkg[field])) depsOnly[field] = { ...headPkg[field] };
+    }
+    if (Object.keys(depsOnly).length === 0) return;
+    await writeFile(path.join(stageUnit, "package.json"), `${JSON.stringify(depsOnly, null, 2)}\n`, "utf8");
+    return;
+  }
+  const merged: Record<string, unknown> = { ...basePkg };
+  if (headPkg) {
+    for (const field of ["dependencies", "devDependencies", "optionalDependencies"] as const) {
+      if (isPlainRecord(headPkg[field])) {
+        merged[field] = { ...(isPlainRecord(basePkg[field]) ? basePkg[field] : {}), ...headPkg[field] };
+      }
+    }
+  }
+  await writeFile(path.join(stageUnit, "package.json"), `${JSON.stringify(merged, null, 2)}\n`, "utf8");
 }
 
 /** Write the files of `ref` that `keep` selects into `stage`, read from the repository's objects (never the working tree). */
@@ -104,7 +475,7 @@ export async function runHostChecks(exec: Exec, options: RunHostChecksOptions): 
   for (const name of options.checks) {
     if (name === "run_tests") {
       if (conventions.testCommand.length === 0) {
-        results.push({ check: name, class: "test", verdict: "inconclusive", observation: "no test command discovered: no package.json scripts.test and no test/ directory" });
+        results.push({ check: name, class: "test", verdict: "inconclusive", observation: "no test command discovered: no package.json scripts.test and no test/, tests/, or __tests__/ directory" });
         continue;
       }
       const argv = [...conventions.testCommand];
@@ -157,10 +528,11 @@ export async function runHostChecks(exec: Exec, options: RunHostChecksOptions): 
       const changed = result.stdout.split("\n").map((l) => l.trim()).filter(Boolean);
       results.push({ check: name, class: "command", verdict: changed.length ? "fail" : "pass", command: argv, observation: changed.length ? `protected paths changed on the branch (INV-001): ${changed.join(", ")}${lifted}` : `no change under ${prefixes.join(", ")} since ${options.base}${lifted}`, ...criterion });
     } else if (name === "export-signature") {
-      // Behaviour by content (lesson 14): an expectation names the module, the export and the arity it must keep; the host
-      // imports the module in its own process at HEAD and reads the function. A passing suite that never calls it is not evidence.
+      // Behaviour by content (lesson 14): an expectation names the module, the export and the arity it must keep (or a
+      // behaviour-probe with runtime input/output cases); the host imports the module in its own process at HEAD.
       const carrying = (options.expectations ?? []).filter((e) => e.check?.kind === "export-signature");
-      if (!carrying.length) {
+      const probes = (options.expectations ?? []).filter((e) => e.check?.kind === "behaviour-probe");
+      if (!carrying.length && !probes.length) {
         results.push({ check: name, class: "runtime", verdict: "inconclusive", observation: "no expectation in the contract carries an export-signature check" });
         continue;
       }
@@ -180,6 +552,54 @@ export async function runHostChecks(exec: Exec, options: RunHostChecksOptions): 
           check: `${name}:${e.id}`, class: "runtime", verdict: ok ? "pass" : "fail", command: shown, criterion: e.id,
           observation: !probe.present ? `${spec.module} does not export ${spec.export}` : probe.type !== "function" ? `${spec.module} exports ${spec.export} as a ${probe.type}, not a function`
             : ok ? `${spec.export}(${spec.arity} parameter${spec.arity === 1 ? "" : "s"}) exported by ${spec.module} at HEAD` : `${spec.export} declares ${probe.length} parameter(s); the contract fixes ${spec.arity}`,
+        });
+      }
+      for (const e of probes) {
+        const spec = e.check as Extract<ExpectationCheck, { kind: "behaviour-probe" }>;
+        const shown = ["node", "--input-type=module", "-e", "<behaviour probe>", "--", spec.module, spec.export];
+        let malformed: string | undefined;
+        const encodedCases = spec.cases.map((c, idx) => {
+          const hasReturns = "returns" in c;
+          const wantsThrow = c.throws === true;
+          if (hasReturns === wantsThrow && !malformed) {
+            malformed = `malformed behaviour-probe case ${idx}: must specify either returns or throws: true (not both or neither)`;
+          }
+          return hasReturns && c.returns === undefined
+            ? { args: c.args, returns: null, returnsUndefined: true, ...(c.throws !== undefined ? { throws: c.throws } : {}) }
+            : c;
+        });
+        if (malformed) {
+          results.push({ check: `behaviour-probe:${e.id}`, class: "runtime", verdict: "inconclusive", command: shown, criterion: e.id, observation: malformed });
+          continue;
+        }
+        const argv = [process.execPath, "--input-type=module", "-e", BEHAVIOUR_PROBE, "--", `./${spec.module.replace(/^\.\//, "")}`, spec.export, JSON.stringify(encodedCases)];
+        const result = await exec(argv[0]!, argv.slice(1), { cwd: options.cwd, timeout });
+        let probe: { error?: string; missing?: boolean; notFunction?: string; malformed?: string; outcomes?: Array<{ ok: boolean; reason?: string }> } | undefined;
+        try { probe = JSON.parse(result.stdout.trim()); } catch { probe = undefined; }
+        if (!probe || probe.error !== undefined || probe.malformed !== undefined || result.code !== 0) {
+          const detail = (probe?.malformed ?? probe?.error ?? (result.stderr || "").trim()) || `exit ${result.code}`;
+          results.push({
+            check: `behaviour-probe:${e.id}`, class: "runtime", verdict: "inconclusive", command: shown, criterion: e.id,
+            observation: probe?.malformed ? `malformed behaviour-probe: ${probe.malformed}` : `could not load ${spec.module}: ${boundedTail(detail, max).text}`,
+          });
+          continue;
+        }
+        if (probe.missing) {
+          results.push({ check: `behaviour-probe:${e.id}`, class: "runtime", verdict: "fail", command: shown, criterion: e.id, observation: `${spec.module} does not export ${spec.export}` });
+          continue;
+        }
+        if (probe.notFunction) {
+          results.push({ check: `behaviour-probe:${e.id}`, class: "runtime", verdict: "fail", command: shown, criterion: e.id, observation: `${spec.module} exports ${spec.export} as a ${probe.notFunction}, not a function` });
+          continue;
+        }
+        const outcomes = probe.outcomes ?? [];
+        const failures = outcomes.filter((o) => !o.ok).map((o) => o.reason ?? "case failed");
+        const ok = failures.length === 0 && outcomes.length === spec.cases.length;
+        results.push({
+          check: `behaviour-probe:${e.id}`, class: "runtime", verdict: ok ? "pass" : "fail", command: shown, criterion: e.id,
+          observation: ok
+            ? `${spec.export} passed ${outcomes.length} behaviour probe case(s) in ${spec.module} at HEAD`
+            : boundedTail(`${spec.export} failed ${failures.length} of ${outcomes.length} behaviour probe case(s) in ${spec.module}: ${failures.join("; ")}`, max).text,
         });
       }
     } else if (name === "glossary-lint") {
@@ -248,7 +668,8 @@ export async function runHostChecks(exec: Exec, options: RunHostChecksOptions): 
       const inheritedRef = mergeBase.code === 0 && mergeBase.stdout.trim() ? mergeBase.stdout.trim() : options.base;
       const baseMoved = baseHead.code === 0 && baseHead.stdout.trim() !== inheritedRef;
       const inheritedName = baseMoved ? `${options.base} at ${inheritedRef.slice(0, 7)} (the branch point; ${options.base} has moved since)` : options.base;
-      const listed = await exec("git", ["ls-tree", "-r", "--name-only", inheritedRef, "--", "test/"], { cwd: options.cwd, timeout });
+      const prefixes = options.testPaths?.length ? [...options.testPaths] : ["test/"];
+      const listed = await exec("git", ["ls-tree", "-r", "--name-only", inheritedRef, "--", ...prefixes], { cwd: options.cwd, timeout });
       if (listed.code !== 0) {
         results.push({ check: name, class: "test", verdict: "inconclusive", observation: `git failed: ${boundedTail(listed.stderr.trim(), max).text}`, ...criterion });
         continue;
@@ -256,26 +677,32 @@ export async function runHostChecks(exec: Exec, options: RunHostChecksOptions): 
       const inheritedFiles = listed.stdout.split("\n").filter(Boolean);
       const judging = inheritedFiles.filter((f) => !exempt.has(f));
       if (!judging.length) {
-        results.push({ check: name, class: "test", verdict: "pass", observation: `nothing inherited: no test file under test/ at ${inheritedName}${exempt.size ? ` outside the exempt ${[...exempt].join(", ")}` : ""}`, ...criterion });
+        results.push({ check: name, class: "test", verdict: "pass", observation: `nothing inherited: no test file under ${prefixes.join(", ")} at ${inheritedName}${exempt.size ? ` outside the exempt ${[...exempt].join(", ")}` : ""}`, ...criterion });
         continue;
       }
-      // Shrinkage: each inherited file at HEAD versus the base, by test and assertion lines.
+      // Shrinkage: each inherited file at HEAD versus the base, by test/assertion lines and per-assertion diff (#50).
       const shrunk: string[] = [];
       for (const file of judging) {
         const before = await exec("git", ["show", `${inheritedRef}:${file}`], { cwd: options.cwd, timeout });
         const after = await exec("git", ["show", `HEAD:${file}`], { cwd: options.cwd, timeout });
         if (after.code !== 0) { shrunk.push(`${file} deleted`); continue; }
         const b = countTestLines(before.stdout), a = countTestLines(after.stdout);
-        if (a.tests < b.tests || a.asserts < b.asserts) shrunk.push(`${file} (tests ${b.tests}→${a.tests}, assertions ${b.asserts}→${a.asserts})`);
+        const diff = diffInheritedAssertions(before.stdout, after.stdout);
+        if (a.tests < b.tests || a.asserts < b.asserts) {
+          shrunk.push(`${file} (tests ${b.tests}→${a.tests}, assertions ${b.asserts}→${a.asserts})`);
+        } else if (diff.removed.length > 0) {
+          shrunk.push(`${file} (inherited assertion(s) removed or rewritten: ${diff.removed.slice(0, 3).join("; ")}${diff.removed.length > 3 ? `; +${diff.removed.length - 3} more` : ""})`);
+        }
       }
-      // Regressions: the base's suite (and package.json) against the unit's tree, compared with the same suite against the base's tree.
-      const stageBase = await mkdtemp(path.join(tmpdir(), "regulator-inherited-base-"));
+      // Regressions: the base's suite (and base scripts with merged deps) against the unit's tree, compared with the base's tree (cached per base SHA).
+      const underTestPaths = (f: string) => prefixes.some((p) => f.startsWith(p));
       const stageUnit = await mkdtemp(path.join(tmpdir(), "regulator-inherited-unit-"));
+      let stageBase: string | undefined;
       try {
-        await stageTree(exec, options.cwd, inheritedRef, stageBase, () => true, timeout);
-        await stageTree(exec, options.cwd, "HEAD", stageUnit, (f) => f !== "package.json" && (!f.startsWith("test/") || exempt.has(f)), timeout);
-        await stageTree(exec, options.cwd, inheritedRef, stageUnit, (f) => f === "package.json" || (f.startsWith("test/") && !exempt.has(f)), timeout);
-        for (const stage of [stageBase, stageUnit]) await symlink(path.join(options.cwd, "node_modules"), path.join(stage, "node_modules"), "dir").catch(() => undefined);
+        await stageTree(exec, options.cwd, "HEAD", stageUnit, (f) => f !== "package.json" && (!underTestPaths(f) || exempt.has(f)), timeout);
+        await stageTree(exec, options.cwd, inheritedRef, stageUnit, (f) => f !== "package.json" && underTestPaths(f) && !exempt.has(f), timeout);
+        await mergeStagePackageJson(exec, options.cwd, inheritedRef, stageUnit, timeout);
+        await symlink(path.join(options.cwd, "node_modules"), path.join(stageUnit, "node_modules"), "dir").catch(() => undefined);
         const command = (await discoverConventions(stageUnit)).testCommand;
         if (!command.length) {
           results.push({ check: name, class: "test", verdict: "inconclusive", observation: `no test command at ${inheritedName}: nothing inherited can be run`, ...criterion });
@@ -283,11 +710,23 @@ export async function runHostChecks(exec: Exec, options: RunHostChecksOptions): 
         }
         const argv = [...command];
         if (argv[0] === "node" && argv.includes("--test")) argv.push("--test-reporter", "tap");
-        const runIn = async (cwd: string) => {
+        const runIn = async (cwd: string): Promise<InheritedBaseRunResult> => {
           const r = await exec(argv[0]!, argv.slice(1), { cwd, timeout });
           return { summary: parseNodeTestSummary(`${r.stdout}\n${r.stderr}`), output: `${r.stdout}\n${r.stderr}`, code: r.code };
         };
-        const base = await runIn(stageBase);
+        const cache = options.baseRunCache ?? defaultBaseRunCache;
+        const cacheKey = JSON.stringify([options.cwd, inheritedRef, command, prefixes]);
+        const cached = cache.get(cacheKey);
+        let base: InheritedBaseRunResult;
+        if (cached) {
+          base = cloneBaseRunResult(cached);
+        } else {
+          stageBase = await mkdtemp(path.join(tmpdir(), "regulator-inherited-base-"));
+          await stageTree(exec, options.cwd, inheritedRef, stageBase, () => true, timeout);
+          await symlink(path.join(options.cwd, "node_modules"), path.join(stageBase, "node_modules"), "dir").catch(() => undefined);
+          base = await runIn(stageBase);
+          cache.set(cacheKey, cloneBaseRunResult(base));
+        }
         const unit = await runIn(stageUnit);
         if (!base.summary || !unit.summary) {
           results.push({ check: name, class: "test", verdict: "inconclusive", command: argv, observation: `the inherited suite did not run (base exit ${base.code}, unit exit ${unit.code}): ${boundedTail((unit.summary ? base.output : unit.output).trim(), max).text}`, ...criterion });
@@ -302,7 +741,7 @@ export async function runHostChecks(exec: Exec, options: RunHostChecksOptions): 
         const summary = `${unit.summary.pass} passed, ${unit.summary.fail} failed against the ${judging.length} inherited test file(s) from ${inheritedName} (at the branch point: ${base.summary.pass} passed, ${base.summary.fail} failed)${exempt.size ? `; exempt: ${[...exempt].join(", ")}` : ""}`;
         results.push({ check: name, class: "test", verdict: ok ? "pass" : "fail", command: argv, observation: boundedTail(ok ? `no regression and no shrink: ${summary}` : `${lines.join("; ")} — ${summary}`, max).text, ...criterion });
       } finally {
-        await rm(stageBase, { recursive: true, force: true });
+        if (stageBase) await rm(stageBase, { recursive: true, force: true });
         await rm(stageUnit, { recursive: true, force: true });
       }
     } else {

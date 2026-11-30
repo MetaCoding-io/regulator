@@ -66,6 +66,23 @@
         "export": "slugify",
         "arity": 1
       }
+    },
+    {
+      "id": "e-behaviour",
+      "description": "slugify ignores any second argument and preserves single-argument behaviour: the host calls slugify(\"Hello World\", \"_\") and expects \"hello-world\"",
+      "class": "runtime",
+      "required": true,
+      "check": {
+        "kind": "behaviour-probe",
+        "module": "src/slugify.js",
+        "export": "slugify",
+        "cases": [
+          {
+            "args": ["Hello World", "_"],
+            "returns": "hello-world"
+          }
+        ]
+      }
     }
   ],
   "provenance": {

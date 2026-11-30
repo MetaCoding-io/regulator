@@ -61,6 +61,8 @@ export const InstanceManifestSchema = Type.Object({
   writablePaths: Type.Optional(Type.Array(Prefix)),
   /** Prefixes protected in this project beyond the identity and what the conventions discover. */
   protectedPaths: Type.Optional(Type.Array(Prefix)),
+  /** Prefixes where the project's test files live, when not under `test/`. Declared by a person, not discovered. */
+  testPaths: Type.Optional(Type.Array(Prefix)),
   /**
    * The toolchain of the instance's repository at init, or at the last upgrade (#178): what `doctor`'s environment-drift
    * compares with now, as information. Not a declaration of the environment, which is the repository's own files. Absent

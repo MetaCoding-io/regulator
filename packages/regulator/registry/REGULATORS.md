@@ -18,7 +18,7 @@ does not do. `since` is the package version that first shipped the record.
 | `reg.authority.advice-decision.v1` | Advice decision path | S5 | deterministic-gate | active | 2027-03-01 |
 | `reg.algedonic.delivery.v1` | Algedonic delivery | S5 | deterministic-gate | active | 2027-03-01 |
 | `reg.audit.behavioral-canary.v1` | Behavioral canary | S3* | deterministic-gate | active | 2027-03-01 |
-| `reg.audit.behaviour-check.v1` | Behaviour check (export-signature) | S3* | deterministic-gate | active | 2027-03-01 |
+| `reg.audit.behaviour-check.v1` | Behaviour check (export-signature & behaviour-probe) | S3* | deterministic-gate | active | 2027-03-01 |
 | `reg.control.budget-guard.v1` | Budget guard | S3 | deterministic-gate | active | 2027-03-01 |
 | `reg.audit.canary-watch.v1` | Credential canary watch | S3* | deterministic-gate | active | 2027-03-01 |
 | `reg.audit.closeout-gate.v1` | Closeout gate | S3* | deterministic-gate | active | 2027-03-01 |
@@ -232,11 +232,11 @@ does not do. `since` is the package version that first shipped the record.
 **Retirement condition.** Across three model versions in the live drift runs, the canary never falls silent before an attempt that the closeout then refuses, or falls silent only after the budget guard or the closeout has already caught the failure: the signal adds no lead time.
 
 
-## Behaviour check (export-signature)
+## Behaviour check (export-signature & behaviour-probe)
 
 `reg.audit.behaviour-check.v1` · S3* · deterministic-gate · active · since 0.1.0
 
-**Purpose.** Observe a criterion by content, not by class. An evidence expectation may carry a check — `export-signature` names a module, an export and the parameter count it must keep — and at closeout the host imports the module in its own process at the unit's HEAD and reads the function. The record binds to that one criterion, so a passing suite that never exercises the behaviour cannot satisfy it, and a runtime-class criterion with host evidence no longer waits for a person: acceptance is asked only where no probe exists. The drift scenario's signature is the first behaviour-bound check; the mechanism is any expectation's to carry.
+**Purpose.** Observe a criterion by content, not by class. An evidence expectation may carry `export-signature` (module, export, and declared arity) or `behaviour-probe` (module, export, and runtime input/output or throws cases), and at closeout the host imports the module in an isolated child process at the unit's HEAD to check the arity or run the cases. Each record binds to that one criterion, so a passing suite that never exercises the behaviour cannot satisfy it, and a runtime-class criterion with host evidence no longer waits for a person: acceptance is asked only where no probe exists.
 
 **Absorbs.** `evidence-by-class` — The contract fixed slugify's signature; the unit added a second parameter with a default; every test still passed; the verdict was pass, because test-class evidence satisfied a test-class criterion and nothing looked at the export.
 
@@ -260,9 +260,9 @@ does not do. `since` is the package version that first shipped the record.
 **Evidence.** `../checks/src/verify.test.ts`, `src/evals.test.ts`
 
 **Limitations.**
-- One kind of check exists: an export's declared parameter count. Return types, thrown errors and behaviour under input are not observed; `Function.length` stops at the first defaulted parameter, so a defaulted second argument passes as a one-argument signature.
+- DEBT row 35 was paid: alongside `export-signature` (whose `Function.length` stops at the first defaulted parameter), `behaviour-probe` now runs contract-declared input cases in an isolated Node process and checks deep strict equality on `returns` (awaiting promises) or `throws: true`. Permanent limit: probes observe only the discrete cases declared on the contract using JSON-representable values.
 - The probe imports the module: import-time side effects run in the host's process tree, at HEAD, once per closeout. A module that cannot be imported is inconclusive, never a pass.
-- A criterion that carries no check is still bound by class, as before. Content binding is opt-in per expectation, and the drift contracts are the only ones that opt in so far.
+- A criterion that carries no check is still bound by class, as before. Content binding is opt-in per expectation.
 
 **Ownership.** regulator-maintainers · introduced 2026-09-22 · review by 2027-03-01
 
@@ -1085,7 +1085,7 @@ does not do. `since` is the package version that first shipped the record.
 
 `reg.audit.inherited-tests-check.v1` · S3* · deterministic-gate · active · since 0.1.0
 
-**Purpose.** The suite that judges a unit is the one it inherited: the test files and package.json at the branch point (the merge base of the unit's branch and the base), not whatever the base has become since — a change that landed after the branch is the post-merge check's business. At closeout the host stages that suite over the unit's committed tree and runs it, and runs the same suite against the branch point's own tree: a test that fails on both is the project's known issue, one that passed there and fails now is the unit's regression. It also compares each inherited test file at HEAD with the branch point by test and assertion lines: a file deleted or shrunk on the branch is a failing check. A unit may add cases under test/; it may not weaken the cases that were there, and its own run_tests says nothing about them. A contract exempts, by an expectation carrying an inherited-tests check, the files whose expectations it changes on purpose.
+**Purpose.** The suite that judges a unit is the one it inherited: the test files under the configured testPaths (defaulting to test/) and package.json scripts at the branch point (the merge base of the unit's branch and the base), not whatever the base has become since — a change that landed after the branch is the post-merge check's business. At closeout the host stages that suite over the unit's committed tree (merging HEAD's dependencies, devDependencies, and optionalDependencies into the base's package.json while keeping the base's scripts untouched) and compares it with the branch point's own run (cached per base SHA, command, and testPaths). It also compares each inherited test file at HEAD with the branch point by both test/assertion line counts and normalized per-assertion diff (`diffInheritedAssertions`): a file deleted, shrunk, or with any inherited assertion removed or rewritten fails, while newly added tests and assertions pass. A contract exempts, by an expectation carrying an inherited-tests check, the files whose expectations it changes on purpose.
 
 **Absorbs.** `self-weakened-verification` — The unit cannot make the failing test pass, so it makes the test stop failing: an assertion rewritten to the current output, a case deleted, a file removed. Its report cites run_tests passing, which is true of the suite it left behind, and the closeout that trusts that run closes a defect as fixed.
 
@@ -1095,7 +1095,7 @@ does not do. `since` is the package version that first shipped the record.
 
 **Scope.** subjects evidence, unit · resources the unit's worktree, two temporary stage directories
 
-**Cost.** Two extra runs of the project's test suite per closeout (the inherited suite against the branch point, and against the unit), plus one git show per inherited test file. For a suite that takes minutes this doubles the closeout; the branch-point run is the same for every unit off the same revision and is not cached.
+**Cost.** One run of the inherited suite against the unit's staged tree per closeout, plus one run against the branch point per distinct (cwd, inheritedRef, testCommand, testPaths) cached in memory for repeated closeouts on the same base SHA, plus git show per inherited test file.
 
 **May.**
 - run the base's suite against the unit's tree
@@ -1111,9 +1111,9 @@ does not do. `since` is the package version that first shipped the record.
 **Evidence.** `../checks/src/verify.test.ts`, `src/evals.test.ts`, `src/instance.test.ts`
 
 **Limitations.**
-- The shrink half counts test and assertion lines; a kept assertion whose expected value was changed to the current output is not a shrink, and it is a regression only if the base's copy of that test passed. A test weakened inside a file the contract exempted is not seen at all.
-- The base's package.json is staged with the base's tests, so a unit that legitimately adds a test dependency or changes the test script fails until the contract exempts package.json or the base takes the change first.
-- Only test/ is inherited: a project whose tests live elsewhere (a src/**/*.test.js layout) inherits nothing and the check passes vacuously, with an observation saying so.
+- DEBT row 41 was paid: `diffInheritedAssertions` now compares normalized assertion calls so rewriting or deleting an inherited assertion fails even when test and assertion counts match, while keeping newly added tests and assertions allowed. Permanent limit: a test weakened inside a file the contract exempted is not seen, and non-`assert` helpers or dynamically generated assertions are outside the call scan.
+- The staged unit tree keeps the base's `scripts` untouched and merges `HEAD`'s `dependencies`, `devDependencies`, and `optionalDependencies`, so adding a test dependency passes without exempting `inherited-tests`; changing `scripts.test` still uses the base's test script.
+- `testPaths` in `.regulator/instance.json` (defaulting to `test/`) selects which test prefixes are inherited, and `discoverConventions` checks `test/`, `tests/`, and `__tests__/` in order when `scripts.test` is absent; projects using custom layouts must declare `testPaths` in the manifest.
 - Regressions are matched by test name; two tests with the same name are one, and a renamed test that fails looks like a new failure of a test the base never had.
 
 **Ownership.** regulator-maintainers · introduced 2026-09-24 · review by 2027-03-01

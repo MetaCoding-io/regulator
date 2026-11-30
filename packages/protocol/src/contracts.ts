@@ -83,6 +83,18 @@ export const ExpectationCheckSchema = Type.Union([
      */
     exempt: Type.Array(Type.Union([Type.Literal("flake.nix"), Type.Literal("flake.lock"), Type.Literal("devenv.nix"), Type.Literal("devenv.lock"), Type.Literal("devenv.yaml")]), { minItems: 1 }),
   }, { additionalProperties: false }),
+  Type.Object({
+    kind: Type.Literal("behaviour-probe"),
+    /** Module path relative to the worktree. */
+    module: NonEmpty,
+    export: NonEmpty,
+    /** Runtime input/output or throwing cases the host evaluates against the export at HEAD. */
+    cases: Type.Array(Type.Object({
+      args: Type.Array(Type.Unknown()),
+      returns: Type.Optional(Type.Unknown()),
+      throws: Type.Optional(Type.Boolean()),
+    }, { additionalProperties: false }), { minItems: 1 }),
+  }, { additionalProperties: false }),
 ]);
 export type ExpectationCheck = Static<typeof ExpectationCheckSchema>;
 // The exemptible files are spelled as literals above (typebox infers a union only from a tuple); this keeps them ENVIRONMENT_FILES.

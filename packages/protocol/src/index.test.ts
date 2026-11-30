@@ -5,6 +5,7 @@ import {
   AuditFindingSchema, PolicyProposalSchema, AlgedonicSignalSchema,
   VsmMessageSchema, channelCanMutateS5,
   InstrumentLevelSchema, InstrumentCalibrationSchema, InstrumentRecordSchema,
+  ExpectationCheckSchema, InstanceManifestSchema,
 } from "./index.js";
 
 const envelope = {
@@ -98,4 +99,30 @@ test("instrument schemas (#48) enforce closed fields, levels, and calibration me
   };
   assert.equal(Value.Check(InstrumentRecordSchema, instrument), true);
   assert.equal(Value.Check(InstrumentRecordSchema, { ...instrument, extra: true }), false);
+});
+
+test("InstanceManifestSchema accepts optional testPaths prefixes (#50)", () => {
+  const base = {
+    version: 1,
+    definition: { root: "/def", name: "regulator", registry: 53, harnessRevision: "abc1234", pi: "0.87.0" },
+    initializedAt: "2026-11-30T00:00:00Z",
+    initializedBy: "alice",
+  };
+  assert.equal(Value.Check(InstanceManifestSchema, base), true);
+  assert.equal(Value.Check(InstanceManifestSchema, { ...base, testPaths: ["tests/", "__tests__/"] }), true);
+  assert.equal(Value.Check(InstanceManifestSchema, { ...base, testPaths: ["tests"] }), false);
+  assert.equal(Value.Check(InstanceManifestSchema, { ...base, testPaths: ["/tests/"] }), false);
+});
+
+test("ExpectationCheckSchema accepts behaviour-probe checks (#54)", () => {
+  const probe = {
+    kind: "behaviour-probe",
+    module: "src/slugify.js",
+    export: "slugify",
+    cases: [{ args: ["Hello World", "_"], returns: "hello-world" }, { args: [null], throws: true }],
+  };
+  assert.equal(Value.Check(ExpectationCheckSchema, probe), true);
+  assert.equal(Value.Check(ExpectationCheckSchema, { ...probe, cases: [] }), false);
+  assert.equal(Value.Check(ExpectationCheckSchema, { ...probe, extra: 1 }), false);
+  assert.equal(Value.Check(ExpectationCheckSchema, { ...probe, cases: [{ args: [], extra: 1 }] }), false);
 });

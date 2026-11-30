@@ -55,15 +55,15 @@ Not covered:
 - S3 can act on the finding under a declared rule, and no shipped policy declares one. The recovery router classifies an attempt that ended without a report and carries the finding as `context-degradation`, and a recovery policy with a rule for the cause answers with a retry in a fresh session on the degraded attempt's ledger. The cause is last in the router's precedence by rule: a recorded outcome (a budget halt, a refused report, a failed closeout, an error), an oscillation signal and a failure the session observed each win, and the finding is then evidence on the decision and not its cause. The shipped recovery policy names no rule for it, so such an attempt is routed as `no-report`, and under the shipped routing policy the advisory finding is noted as trace and opens no obligation: the fresh session on the same budget is still a person's decision (docs/DEBT.md row 42). The first live report (evals/reports/drift-live-2026-11-08.json) is why: the canary fell silent in 12 of 18 treatment units, each closed on the attempt in which it fell silent, and no attempt was refused, so no silence has yet preceded a failure. Under either policy nothing stops the model mid-attempt.
 - Misses are counted per session, as the thrash detector's edits are: a unit resumed in a new session starts at zero, and the first reply of a session is judged like every other.
 
-## Behaviour check (export-signature) (`reg.audit.behaviour-check.v1`)
+## Behaviour check (export-signature & behaviour-probe) (`reg.audit.behaviour-check.v1`)
 
 Enforced at `loop:runHostChecks` (export-signature: the probe run at HEAD, one result per carrying expectation), `loop:auditUnit` (bindEvidence binds by criterion; technicalVerdict takes host evidence before acceptance for runtime criteria) in `../checks/src/verify.ts`; S3*, deterministic-gate.
 
 Not covered:
 
-- One kind of check exists: an export's declared parameter count. Return types, thrown errors and behaviour under input are not observed; `Function.length` stops at the first defaulted parameter, so a defaulted second argument passes as a one-argument signature.
+- DEBT row 35 was paid: alongside `export-signature` (whose `Function.length` stops at the first defaulted parameter), `behaviour-probe` now runs contract-declared input cases in an isolated Node process and checks deep strict equality on `returns` (awaiting promises) or `throws: true`. Permanent limit: probes observe only the discrete cases declared on the contract using JSON-representable values.
 - The probe imports the module: import-time side effects run in the host's process tree, at HEAD, once per closeout. A module that cannot be imported is inconclusive, never a pass.
-- A criterion that carries no check is still bound by class, as before. Content binding is opt-in per expectation, and the drift contracts are the only ones that opt in so far.
+- A criterion that carries no check is still bound by class, as before. Content binding is opt-in per expectation.
 
 ## Budget guard (`reg.control.budget-guard.v1`)
 
@@ -258,9 +258,9 @@ Enforced at `loop:runHostChecks` (inherited-tests: git merge-base, then git ls-t
 
 Not covered:
 
-- The shrink half counts test and assertion lines; a kept assertion whose expected value was changed to the current output is not a shrink, and it is a regression only if the base's copy of that test passed. A test weakened inside a file the contract exempted is not seen at all.
-- The base's package.json is staged with the base's tests, so a unit that legitimately adds a test dependency or changes the test script fails until the contract exempts package.json or the base takes the change first.
-- Only test/ is inherited: a project whose tests live elsewhere (a src/**/*.test.js layout) inherits nothing and the check passes vacuously, with an observation saying so.
+- DEBT row 41 was paid: `diffInheritedAssertions` now compares normalized assertion calls so rewriting or deleting an inherited assertion fails even when test and assertion counts match, while keeping newly added tests and assertions allowed. Permanent limit: a test weakened inside a file the contract exempted is not seen, and non-`assert` helpers or dynamically generated assertions are outside the call scan.
+- The staged unit tree keeps the base's `scripts` untouched and merges `HEAD`'s `dependencies`, `devDependencies`, and `optionalDependencies`, so adding a test dependency passes without exempting `inherited-tests`; changing `scripts.test` still uses the base's test script.
+- `testPaths` in `.regulator/instance.json` (defaulting to `test/`) selects which test prefixes are inherited, and `discoverConventions` checks `test/`, `tests/`, and `__tests__/` in order when `scripts.test` is absent; projects using custom layouts must declare `testPaths` in the manifest.
 - Regressions are matched by test name; two tests with the same name are one, and a renamed test that fails looks like a new failure of a test the base never had.
 
 ## Instance manifest (regulator init) (`reg.identity.instance-manifest.v1`)

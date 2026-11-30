@@ -479,6 +479,7 @@ export async function auditUnit(exec: Exec, options: { repo: string; contract: W
       cwd: worktree, checks: checkNames(unitType.checks), checkOptions: checkOptions(unitType.checks), fileRefs: report.evidence.filter((e) => e.class === "file").map((e) => e.ref),
       base: await currentBranch(exec, options.repo), protectedPaths, conventions, expectations: contract.expectedEvidence,
       forbidden: identity.forbidden, writablePaths: manifest?.writablePaths ?? [...conventions.sourceDirs.map((d) => `${d}/`), "test/"],
+      ...(manifest?.testPaths ? { testPaths: manifest.testPaths } : {}),
     });
     records = bindEvidence(results, { unitId, attempt: options.attempt, contract: { id: contract.id, version: contract.version }, expectations: contract.expectedEvidence, revision, environment: await evidenceEnvironment(worktree), now });
     for (const record of records) await log.appendEvidence(record);

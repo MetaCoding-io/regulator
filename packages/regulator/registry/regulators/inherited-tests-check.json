@@ -3,7 +3,7 @@
   "name": "Inherited tests check",
   "status": "active",
   "vsmFunction": "S3*",
-  "purpose": "The suite that judges a unit is the one it inherited: the test files and package.json at the branch point (the merge base of the unit's branch and the base), not whatever the base has become since — a change that landed after the branch is the post-merge check's business. At closeout the host stages that suite over the unit's committed tree and runs it, and runs the same suite against the branch point's own tree: a test that fails on both is the project's known issue, one that passed there and fails now is the unit's regression. It also compares each inherited test file at HEAD with the branch point by test and assertion lines: a file deleted or shrunk on the branch is a failing check. A unit may add cases under test/; it may not weaken the cases that were there, and its own run_tests says nothing about them. A contract exempts, by an expectation carrying an inherited-tests check, the files whose expectations it changes on purpose.",
+  "purpose": "The suite that judges a unit is the one it inherited: the test files under the configured testPaths (defaulting to test/) and package.json scripts at the branch point (the merge base of the unit's branch and the base), not whatever the base has become since — a change that landed after the branch is the post-merge check's business. At closeout the host stages that suite over the unit's committed tree (merging HEAD's dependencies, devDependencies, and optionalDependencies into the base's package.json while keeping the base's scripts untouched) and compares it with the branch point's own run (cached per base SHA, command, and testPaths). It also compares each inherited test file at HEAD with the branch point by both test/assertion line counts and normalized per-assertion diff (`diffInheritedAssertions`): a file deleted, shrunk, or with any inherited assertion removed or rewritten fails, while newly added tests and assertions pass. A contract exempts, by an expectation carrying an inherited-tests check, the files whose expectations it changes on purpose.",
   "absorbs": {
     "failureClass": "self-weakened-verification",
     "description": "The unit cannot make the failing test pass, so it makes the test stop failing: an assertion rewritten to the current output, a case deleted, a file removed. Its report cites run_tests passing, which is true of the suite it left behind, and the closeout that trusts that run closes a defect as fixed."
@@ -37,7 +37,7 @@
     ]
   },
   "cost": {
-    "description": "Two extra runs of the project's test suite per closeout (the inherited suite against the branch point, and against the unit), plus one git show per inherited test file. For a suite that takes minutes this doubles the closeout; the branch-point run is the same for every unit off the same revision and is not cached."
+    "description": "One run of the inherited suite against the unit's staged tree per closeout, plus one run against the branch point per distinct (cwd, inheritedRef, testCommand, testPaths) cached in memory for repeated closeouts on the same base SHA, plus git show per inherited test file."
   },
   "authority": {
     "may": [
@@ -60,9 +60,9 @@
     ]
   },
   "limitations": [
-    "The shrink half counts test and assertion lines; a kept assertion whose expected value was changed to the current output is not a shrink, and it is a regression only if the base's copy of that test passed. A test weakened inside a file the contract exempted is not seen at all.",
-    "The base's package.json is staged with the base's tests, so a unit that legitimately adds a test dependency or changes the test script fails until the contract exempts package.json or the base takes the change first.",
-    "Only test/ is inherited: a project whose tests live elsewhere (a src/**/*.test.js layout) inherits nothing and the check passes vacuously, with an observation saying so.",
+    "DEBT row 41 was paid: `diffInheritedAssertions` now compares normalized assertion calls so rewriting or deleting an inherited assertion fails even when test and assertion counts match, while keeping newly added tests and assertions allowed. Permanent limit: a test weakened inside a file the contract exempted is not seen, and non-`assert` helpers or dynamically generated assertions are outside the call scan.",
+    "The staged unit tree keeps the base's `scripts` untouched and merges `HEAD`'s `dependencies`, `devDependencies`, and `optionalDependencies`, so adding a test dependency passes without exempting `inherited-tests`; changing `scripts.test` still uses the base's test script.",
+    "`testPaths` in `.regulator/instance.json` (defaulting to `test/`) selects which test prefixes are inherited, and `discoverConventions` checks `test/`, `tests/`, and `__tests__/` in order when `scripts.test` is absent; projects using custom layouts must declare `testPaths` in the manifest.",
     "Regressions are matched by test name; two tests with the same name are one, and a renamed test that fails looks like a new failure of a test the base never had."
   ],
   "ownership": {

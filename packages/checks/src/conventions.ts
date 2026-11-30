@@ -17,7 +17,7 @@ export interface Check {
 export interface ProjectConventions {
   /** How to run the tests, as argv. Empty when nothing was discovered. */
   testCommand: string[];
-  testCommandSource: "package.json scripts.test" | "node --test (test/ directory present)" | "none";
+  testCommandSource: "package.json scripts.test" | `node --test (${"test" | "tests" | "__tests__"}/ directory present)` | "none";
   /** Directories that exist among the conventional source locations. */
   sourceDirs: string[];
   /** Paths the project treats as not-to-be-edited. */
@@ -55,9 +55,14 @@ export async function discoverConventions(cwd: string): Promise<ProjectConventio
   if (typeof scripts.test === "string") {
     conventions.testCommand = ["npm", "test"];
     conventions.testCommandSource = "package.json scripts.test";
-  } else if (await exists(path.join(cwd, "test"))) {
-    conventions.testCommand = ["node", "--test"];
-    conventions.testCommandSource = "node --test (test/ directory present)";
+  } else {
+    for (const dir of ["test", "tests", "__tests__"] as const) {
+      if (await exists(path.join(cwd, dir))) {
+        conventions.testCommand = ["node", "--test"];
+        conventions.testCommandSource = `node --test (${dir}/ directory present)`;
+        break;
+      }
+    }
   }
 
   for (const dir of ["src", "lib"]) {

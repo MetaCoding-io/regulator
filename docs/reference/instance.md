@@ -73,6 +73,7 @@ the toolchain included).
 | `definition.pi` | the Pi version the definition pins |
 | `definition.packageVersion` | the definition's package version at init or at the last upgrade. Absent on a manifest written before `upgrade` existed; `upgrade` reads such a manifest as the changelog's migration floor (0.1.3) and writes the field |
 | `writablePaths[]` | optional. Where the implement profile may write in this repository, in place of its own default |
+| `testPaths[]` | optional. Prefixes where the project's test files live, in place of the default `test/`. Passed to `inherited-tests` at closeout |
 | `toolchain` | optional, `{ source, hash }`: the toolchain of the instance's repository at init or at the last upgrade (#178). `source` is `nix-store` (inside a Nix or devenv shell: the SHA-256 of the store path), `lock` (of `flake.lock`, else `devenv.lock`) or `package-lock` (of `pnpm-lock.yaml`, else `package-lock.json`, else `yarn.lock`). Absent where none was found, and on a manifest written before the field. `doctor`'s `environment-drift` reads against it |
 | `protectedPaths[]` | optional. Prefixes the closeout refuses a change under, in addition to the harness-owned directories (`regulator/identity/`, `regulator/advice/`) and the discovered conventions |
 | `initializedAt`, `initializedBy` | when the instance was initialized and by whom: the `--by` given, or else the user and host. This is recorded as provenance and is not checked against the interaction policy |

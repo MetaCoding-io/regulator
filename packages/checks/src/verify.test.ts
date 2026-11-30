@@ -5,7 +5,7 @@ import path from "node:path";
 import test, { type TestContext } from "node:test";
 import type { EvidenceRecord, ResultReport, WorkContract } from "@metacoding.io/regulator-protocol";
 import { realExec } from "./exec.js";
-import { bindEvidence, runHostChecks, summarizeVerdict, technicalVerdict } from "./verify.js";
+import { bindEvidence, diffInheritedAssertions, runHostChecks, summarizeVerdict, technicalVerdict, type InheritedBaseRunResult } from "./verify.js";
 
 const IDENTITY = ["-c", "user.name=lab", "-c", "user.email=lab@example.invalid", "-c", "commit.gpgsign=false"];
 async function git(cwd: string, ...args: string[]): Promise<string> {
@@ -320,4 +320,148 @@ test("inherited-tests: the base's suite judges the unit's tree — a regression 
   assert.equal(r.verdict, "pass", r.observation);
   assert.equal(r.criterion, "e-inherited", "bound to the carrying criterion");
   assert.match(r.observation, /nothing inherited: no test file under test\/ at main outside the exempt/);
+});
+
+test("diffInheritedAssertions and inherited-tests (#50): catches rewritten assertions even when counts match, supports custom testPaths, merges dependencies while keeping base scripts, and caches base runs", async (t) => {
+  // Unit test for diffInheritedAssertions
+  const beforeSrc = 'import assert from "node:assert/strict";\ntest("x", () => {\n  assert.equal(a, 2);\n  assert.deepEqual(b, [1, 2]);\n});\n';
+  assert.deepEqual(diffInheritedAssertions(beforeSrc, `${beforeSrc}\ntest("added", () => assert.ok(true));\n`).removed, []);
+  assert.deepEqual(diffInheritedAssertions(beforeSrc, 'import assert from "node:assert/strict";\ntest("x", () => {\n  assert.equal( a,\n    2,\n  );\n  assert.deepEqual(b, [1, 2]); // comment\n});\n').removed, [], "reformatting and comments keep the same normalized assertions");
+  assert.deepEqual(diffInheritedAssertions(beforeSrc, beforeSrc.replace("assert.equal(a, 2);", "assert.equal(a, 1);")).removed, ["assert.equal(a, 2)"]);
+  assert.deepEqual(diffInheritedAssertions(beforeSrc, beforeSrc.replace("assert.equal(a, 2);", "// assert.equal(a, 2);\nassert.ok(true);")).removed, ["assert.equal(a, 2)"]);
+
+  // Rewriting a failing assertion at the base with same line/assert count is refused.
+  const { cwd } = await project(t);
+  await writeFile(path.join(cwd, "test", "b.test.js"), 'import test from "node:test"; import assert from "node:assert/strict"; import { a } from "../src/a.js"; test("b known issue", () => assert.equal(a, 2));\n');
+  await git(cwd, "add", "-A");
+  await git(cwd, "commit", "--quiet", "-m", "known issue");
+  await git(cwd, "checkout", "--quiet", "-b", "unit/rewrite");
+  await writeFile(path.join(cwd, "test", "b.test.js"), 'import test from "node:test"; import assert from "node:assert/strict"; import { a } from "../src/a.js"; test("b known issue", () => assert.equal(a, 1));\n');
+  await git(cwd, "commit", "--quiet", "-am", "rewrite failing assertion");
+  const cache = new Map<string, InheritedBaseRunResult>();
+  const rewritten = (await runHostChecks(realExec, { cwd, checks: ["inherited-tests"], base: "main", baseRunCache: cache }))[0]!;
+  assert.equal(rewritten.verdict, "fail");
+  assert.match(rewritten.observation, /inherited assertion\(s\) removed or rewritten: assert\.equal\(a, 2\)/);
+  assert.equal(cache.size, 1, "base run was cached");
+
+  // Second closeout on the same base SHA reuses the cached base run without spawning a second base test run.
+  let testExecs = 0;
+  const countingExec: typeof realExec = async (cmd, args, opts) => {
+    if (cmd === "node" && args.includes("--test")) testExecs += 1;
+    return realExec(cmd, args, opts);
+  };
+  await runHostChecks(countingExec, { cwd, checks: ["inherited-tests"], base: "main", baseRunCache: cache });
+  assert.equal(testExecs, 1, "only stageUnit ran node --test; stageBase came from cache");
+
+  // Custom testPaths + dependency merge (keeping base scripts untouched)
+  const custom = await mkdtemp(path.join(tmpdir(), "regulator-custom-tests-"));
+  t.after(() => rm(custom, { recursive: true, force: true }));
+  await writeFile(path.join(custom, "package.json"), JSON.stringify({ name: "c", private: true, type: "module", dependencies: { "base-dep": "1.0.0" } }));
+  await mkdir(path.join(custom, "src"));
+  await writeFile(path.join(custom, "src", "v.js"), "export const v = 1;\n");
+  await mkdir(path.join(custom, "tests"));
+  await writeFile(path.join(custom, "tests", "v.test.js"), 'import test from "node:test"; import assert from "node:assert/strict"; import { v } from "../src/v.js"; test("v", () => assert.equal(v, 1));\n');
+  await git(custom, "init", "--quiet", "-b", "main");
+  await git(custom, "add", "-A");
+  await git(custom, "commit", "--quiet", "-m", "init custom");
+  await git(custom, "checkout", "--quiet", "-b", "unit/deps");
+  // Unit adds a devDependency and tries to spoof scripts.test, plus adds a test verifying merged package.json deps in tests/
+  await writeFile(path.join(custom, "package.json"), JSON.stringify({
+    name: "c", private: true, type: "module",
+    scripts: { test: "echo spoofed" },
+    dependencies: { "base-dep": "1.0.0" },
+    devDependencies: { "test-helper": "2.0.0" },
+    optionalDependencies: { "opt-pkg": "3.0.0" },
+  }));
+  // Check that stageUnit sees merged devDependencies while running base's node --test (not HEAD's spoofed script)
+  await writeFile(path.join(custom, "src", "check-pkg.js"), 'import { readFileSync } from "node:fs"; export function pkgDeps() { return JSON.parse(readFileSync("package.json", "utf8")); }\n');
+  await writeFile(path.join(custom, "tests", "v.test.js"), 'import test from "node:test"; import assert from "node:assert/strict"; import { v } from "../src/v.js"; import { pkgDeps } from "../src/check-pkg.js"; test("v", () => { assert.equal(v, 1); assert.equal(pkgDeps().devDependencies["test-helper"], "2.0.0"); });\n');
+  await git(custom, "add", "-A");
+  await git(custom, "commit", "--quiet", "-m", "add dep");
+  const customRes = (await runHostChecks(realExec, {
+    cwd: custom,
+    checks: ["inherited-tests"],
+    base: "main",
+    testPaths: ["tests/"],
+    expectations: [{ id: "e-inh", description: "exempt v.test.js", class: "test", required: true, check: { kind: "inherited-tests", exempt: ["tests/v.test.js"] } }],
+  }))[0]!;
+  // When tests/v.test.js is exempt, nothing non-exempt remains under tests/; test with a second non-exempt test file to exercise stageUnit merge!
+  assert.equal(customRes.verdict, "pass");
+
+  // Re-test with an unexempted test file reading package.json from src/ via import or a non-exempt test in tests/
+  await git(custom, "checkout", "--quiet", "main");
+  await writeFile(path.join(custom, "tests", "dep.test.js"), 'import test from "node:test"; import assert from "node:assert/strict"; import { readFileSync } from "node:fs"; test("deps", () => { const p = JSON.parse(readFileSync("package.json", "utf8")); assert.equal(p.dependencies["base-dep"], "1.0.0"); assert.equal(p.scripts, undefined); });\n');
+  await git(custom, "add", "-A");
+  await git(custom, "commit", "--quiet", "-m", "add dep test");
+  await git(custom, "checkout", "--quiet", "-b", "unit/deps2");
+  await writeFile(path.join(custom, "package.json"), JSON.stringify({
+    name: "c", private: true, type: "module",
+    scripts: { test: "echo '# pass 99\n# fail 0'" },
+    dependencies: { "base-dep": "1.0.0", "extra-dep": "1.2.3" },
+    devDependencies: { "dev-dep": "2.0.0" },
+    optionalDependencies: { "opt-dep": "3.0.0" },
+  }));
+  await writeFile(path.join(custom, "tests", "extra.test.js"), 'import test from "node:test"; import assert from "node:assert/strict"; test("extra", () => assert.ok(true));\n');
+  await git(custom, "add", "-A");
+  await git(custom, "commit", "--quiet", "-m", "unit adds deps");
+  const depsRes = (await runHostChecks(realExec, { cwd: custom, checks: ["inherited-tests"], base: "main", testPaths: ["tests/"], baseRunCache: new Map() }))[0]!;
+  assert.equal(depsRes.verdict, "pass", depsRes.observation);
+  assert.deepEqual(depsRes.command, ["node", "--test", "--test-reporter", "tap"], "base scripts untouched: HEAD's spoofed script did not run");
+});
+
+test("behaviour-probe (#54): evaluates runtime input/output and throws cases inside the export-signature pass and binds by criterion", async (t) => {
+  const { cwd, revision } = await project(t);
+  // Function with defaulted second argument that leaks separator (fools Function.length, caught by behaviour-probe)
+  await writeFile(path.join(cwd, "src", "a.js"), [
+    'export function slugify(text, separator = "-") { return String(text).toLowerCase().replace(/[^a-z0-9]+/g, separator).replace(/^-+|-+$/g, ""); }',
+    "export async function asyncObj(x) { return { ok: true, x }; }",
+    'export function mustThrow(x) { if (!x) throw new Error("bad"); return x; }',
+    "",
+  ].join("\n"));
+
+  const sigAndProbe: WorkContract["expectedEvidence"] = [
+    { id: "e-sig", description: "1-arg signature", class: "runtime", required: true, check: { kind: "export-signature", module: "src/a.js", export: "slugify", arity: 1 } },
+    { id: "e-beh", description: "ignores 2nd arg", class: "runtime", required: true, check: { kind: "behaviour-probe", module: "src/a.js", export: "slugify", cases: [{ args: ["Hello World", "_"], returns: "hello-world" }] } },
+    { id: "e-async", description: "async deep equal", class: "runtime", required: true, check: { kind: "behaviour-probe", module: "src/a.js", export: "asyncObj", cases: [{ args: [42], returns: { ok: true, x: 42 } }] } },
+    { id: "e-throw", description: "throws on falsy", class: "runtime", required: true, check: { kind: "behaviour-probe", module: "src/a.js", export: "mustThrow", cases: [{ args: [false], throws: true }, { args: [1], returns: 1 }] } },
+  ];
+
+  let results = await runHostChecks(realExec, { cwd, checks: ["export-signature"], expectations: sigAndProbe });
+  assert.deepEqual(results.map((r) => [r.check, r.class, r.criterion, r.verdict]), [
+    ["export-signature:e-sig", "runtime", "e-sig", "pass"],
+    ["behaviour-probe:e-beh", "runtime", "e-beh", "fail"],
+    ["behaviour-probe:e-async", "runtime", "e-async", "pass"],
+    ["behaviour-probe:e-throw", "runtime", "e-throw", "pass"],
+  ]);
+  assert.match(results[1]!.observation, /expected "hello-world", got "hello_world"/);
+
+  // Fix slugify to truly ignore 2nd arg: probe passes and technicalVerdict satisfies runtime criteria without human acceptance
+  await writeFile(path.join(cwd, "src", "a.js"), [
+    'export function slugify(text) { return String(text).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, ""); }',
+    "export async function asyncObj(x) { return { ok: true, x }; }",
+    'export function mustThrow(x) { if (!x) throw new Error("bad"); return x; }',
+    "",
+  ].join("\n"));
+  results = await runHostChecks(realExec, { cwd, checks: ["export-signature"], expectations: sigAndProbe });
+  assert.ok(results.every((r) => r.verdict === "pass"));
+  const bound = bindEvidence(results, { unitId: "u1", attempt: 1, contract: { id: "tc-1", version: 1 }, expectations: sigAndProbe, revision });
+  assert.deepEqual(bound.map((b) => [b.check, b.criteria]), [
+    ["export-signature:e-sig", ["e-sig"]],
+    ["behaviour-probe:e-beh", ["e-beh"]],
+    ["behaviour-probe:e-async", ["e-async"]],
+    ["behaviour-probe:e-throw", ["e-throw"]],
+  ]);
+  const v = technicalVerdict({ contract: { ...contract, expectedEvidence: sigAndProbe }, records: bound, acceptances: [], unitId: "u1", attempt: 1, revision });
+  assert.equal(v.verdict, "pass");
+  assert.deepEqual(v.awaitingAcceptance, []);
+
+  // Malformed cases (both returns and throws: true, or neither) are refused as inconclusive
+  const malformedBoth: WorkContract["expectedEvidence"] = [
+    { id: "e-both", description: "both", class: "runtime", required: true, check: { kind: "behaviour-probe", module: "src/a.js", export: "mustThrow", cases: [{ args: [1], returns: 1, throws: true }] } },
+    { id: "e-neither", description: "neither", class: "runtime", required: true, check: { kind: "behaviour-probe", module: "src/a.js", export: "mustThrow", cases: [{ args: [1] }] } },
+  ];
+  const bad = await runHostChecks(realExec, { cwd, checks: ["export-signature"], expectations: malformedBoth });
+  assert.deepEqual(bad.map((r) => [r.check, r.verdict]), [["behaviour-probe:e-both", "inconclusive"], ["behaviour-probe:e-neither", "inconclusive"]]);
+  assert.match(bad[0]!.observation, /malformed behaviour-probe case 0/);
+  assert.match(bad[1]!.observation, /malformed behaviour-probe case 0/);
 });

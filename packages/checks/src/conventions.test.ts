@@ -30,6 +30,25 @@ test("discoverConventions reports facts, not README claims", async (t) => {
   assert.deepEqual((await discoverConventions(bare)).testCommand, []);
 });
 
+test("discoverConventions checks test/, tests/, and __tests__/ in order when scripts.test is absent (#50)", async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), "regulator-testdirs-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(path.join(dir, "__tests__"));
+  let c = await discoverConventions(dir);
+  assert.deepEqual(c.testCommand, ["node", "--test"]);
+  assert.equal(c.testCommandSource, "node --test (__tests__/ directory present)");
+
+  await mkdir(path.join(dir, "tests"));
+  c = await discoverConventions(dir);
+  assert.deepEqual(c.testCommand, ["node", "--test"]);
+  assert.equal(c.testCommandSource, "node --test (tests/ directory present)");
+
+  await mkdir(path.join(dir, "test"));
+  c = await discoverConventions(dir);
+  assert.deepEqual(c.testCommand, ["node", "--test"]);
+  assert.equal(c.testCommandSource, "node --test (test/ directory present)");
+});
+
 test("parseNodeTestSummary reads TAP and spec output and names failures; boundedTail keeps the end", () => {
   const tap = "TAP version 13\nok 1 - a\nnot ok 2 - b fails\nnot ok 3 - c fails\n# tests 3\n# pass 1\n# fail 2\n";
   assert.deepEqual(parseNodeTestSummary(tap), { pass: 1, fail: 2, failures: ["b fails", "c fails"] });

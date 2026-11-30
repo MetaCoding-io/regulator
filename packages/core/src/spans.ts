@@ -86,6 +86,7 @@ export const REGULATOR_FOR: Readonly<Record<string, string>> = {
   file: "reg.audit.closeout-gate.v1",
   "identity-untouched": "reg.audit.identity-untouched-check.v1",
   "export-signature": "reg.audit.behaviour-check.v1",
+  "behaviour-probe": "reg.audit.behaviour-check.v1",
   notify_owner: "reg.coordination.effect-journal.v1",
   deliver: "reg.algedonic.delivery.v1",
   obligation: "reg.control.obligation-router.v1",
