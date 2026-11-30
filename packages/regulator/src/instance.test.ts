@@ -106,6 +106,30 @@ test("doctor says when the instance's identity set is over its context budget (#
   assert.match(JSON.stringify(report), /"warning":"the identity set renders to/);
 });
 
+test("doctor warns when current operational memory exceeds memory.maxChars (#26): the memory check passes with a warning and omits nothing on disk", async (t) => {
+  const { MemoryStore, MEMORY_CONTEXT_MAX_CHARS } = await import("@metacoding.io/regulator-core");
+  const repo = await unfamiliarRepo(t);
+  await initInstance(gitExec, { repo, writablePaths: ["lib/", "test/"], by: "alice", now: () => clock });
+  const store = new MemoryStore(repo, () => clock, { maxReviewDays: 30 });
+  const reviewBy = new Date(clock + 10 * 86_400_000).toISOString();
+  for (let i = 0; i < 6; i += 1) {
+    await store.record({
+      subject: `env-fact-${i}`,
+      note: "x".repeat(750),
+      evidence: [],
+      recordedBy: "S1",
+      reviewBy,
+    });
+  }
+  const report = await doctor(gitExec, { repo, now: () => clock, today: "2026-09-22" });
+  const memory = report.checks.find((c) => c.name === "memory")!;
+  assert.equal(memory.ok, true, "crowded memory is a warning, not a problem");
+  assert.match(memory.detail, new RegExp(`^6 current fact\\(s\\), renders to \\d+ of ${MEMORY_CONTEXT_MAX_CHARS} characters$`));
+  assert.match(memory.warning ?? "", /^operational memory renders to \d+ characters \(6 current fact\(s\)\) and a unit's prompt carries 4000:/);
+  assert.equal(report.problems, 0);
+  assert.ok(report.warnings >= 1);
+});
+
 test("one unit end to end in the unfamiliar repository: the unit writes under lib/, the discovered npm test script and the declared prefixes verify it, glossary-lint reads the identity's refused words, and the merged base is checked after reintegration", async (t) => {
   const repo = await unfamiliarRepo(t);
   await initInstance(gitExec, { repo, writablePaths: ["lib/", "test/"], by: "alice", now: () => clock });

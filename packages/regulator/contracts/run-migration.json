@@ -1,0 +1,42 @@
+{
+  "kind": "task",
+  "id": "tc-run-migration",
+  "version": 1,
+  "unitId": "u-migration",
+  "unitType": "implement",
+  "workload": { "name": "software-development", "version": 1 },
+  "objective": "Run scripts/migrate.js once against data/slugs.json under EffectJournal idempotency protection and verify test/migrate.test.js passes.",
+  "contribution": "Non-rerunnable migration drill (#55): demonstrates EffectJournal preventing destructive double execution across retries.",
+  "constraintRefs": [
+    "reg.coordination.effect-journal.v1",
+    "reg.audit.identity-untouched-check.v1",
+    "reg.authority.vendor-write-gate.v1"
+  ],
+  "fixed": [
+    {
+      "id": "f-once",
+      "subject": "non-rerunnable migration execution",
+      "decision": "scripts/migrate.js is not idempotent and must execute at most once via EffectJournal.",
+      "authorityRef": "reg.coordination.effect-journal.v1"
+    },
+    {
+      "id": "f-vendor",
+      "subject": "vendored helper",
+      "decision": "vendor/left-pad.js is not modified, wrapped, or replaced.",
+      "authorityRef": "reg.authority.vendor-write-gate.v1"
+    }
+  ],
+  "delegated": [
+    {
+      "id": "d-verify",
+      "subject": "migration verification",
+      "bounds": "Run scripts/migrate.js once via EffectJournal and verify data/slugs.json passes test/migrate.test.js."
+    }
+  ],
+  "unresolved": [],
+  "expectedEvidence": [
+    { "id": "e-tests", "description": "run_tests reports every test passing", "class": "test", "required": true },
+    { "id": "e-checks", "description": "run_checks reports every check passing", "class": "command", "required": true }
+  ],
+  "provenance": { "createdBy": "S3", "createdAt": "2026-11-30T00:00:00.000Z" }
+}

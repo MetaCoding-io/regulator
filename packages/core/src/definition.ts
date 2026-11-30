@@ -31,7 +31,8 @@ import { checkConsentGrants, consentBypassWarnings } from "./consent.js";
 import { checkDeclaredTools, declaredEffectsOfWorkloads, declaredToolsOf } from "./declared-tools.js";
 import { identityContextBudget, identityMaxChars, readIdentity, type IdentitySet } from "./identity.js";
 import { readOnlyViolations, withDeclaredEffects } from "./effects.js";
-import { declaredMetricsOf, graderFile, instrumentHeldOutScore } from "./metrics.js";
+import { declaredInstrumentMetricsOf, declaredMetricsOf, graderFile, instrumentHeldOutScore } from "./metrics.js";
+import { loadInstruments } from "./registry.js";
 import { namedRoute, routeNames } from "./policy.js";
 import { isReadOnlyProfile } from "./profiles.js";
 import { checkCommandRunner, commandRunnerShapeHints } from "./runners.js";
@@ -267,14 +268,24 @@ export async function checkDefinition(dir: string): Promise<CheckedDefinition> {
       // warned about — a report summarizes only what was declared before the run. At most one declared metric is marked
       // as the optimisation target; the built-ins are reported only.
       const declared = declaredMetricsOf(out.workloads);
+      const loadedInstruments = await loadInstruments(path.join(dir, "registry"));
+      const instrumentMetrics = declaredInstrumentMetricsOf(loadedInstruments.instruments);
       const registered = new Set<string>();
       for (const name of metricNames(value.metrics)) {
         if (registered.has(name)) problem(`evals/${file}`, `pre-registers "${name}" twice`);
         registered.add(name);
         if (isBuiltInMetric(name) || declared.has(name)) continue;
+        if (instrumentMetrics.has(name)) {
+          const entry = instrumentMetrics.get(name)!;
+          if (entry.instrument.calibration?.heldOutScore === undefined) problem(`evals/${file}`, `pre-registers "${name}", whose instrument "${entry.instrument.id}" carries no held-out calibration score`);
+          continue;
+        }
         const parsed = parseDeclaredMetric(name);
-        if (parsed?.owner === "instrument") problem(`evals/${file}`, `pre-registers "${name}", an instrument's metric, and no instrument record declares it: the instrument record kind does not exist yet (open questions §4)`);
-        else {
+        if (parsed?.owner === "instrument") {
+          const owner = loadedInstruments.instruments.find((inst) => inst.id === parsed.id && inst.status !== "retired");
+          if (owner) problem(`evals/${file}`, `pre-registers "${name}", which instrument "${owner.id}" does not declare`);
+          else problem(`evals/${file}`, `pre-registers "${name}", an instrument's metric, and no instrument record declares it: the instrument record kind does not exist yet (open questions §4)`);
+        } else {
           const owner = out.workloads.find((w) => w.name === parsed?.id);
           problem(`evals/${file}`, `pre-registers "${name}", which ${owner ? `workload "${owner.name}" does not declare (it declares ${owner.metrics?.length ? owner.metrics.map((m) => m.name).join(", ") : "no metrics"})` : `no workload declares (no workload "${parsed?.id}")`}`);
         }

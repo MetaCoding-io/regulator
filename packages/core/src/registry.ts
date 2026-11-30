@@ -13,7 +13,8 @@
  */
 import { readdir, readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import { DEFINITION_WRITERS, INSTANCE_STORES, instanceStoreFor, isRegulatorRecord, type PathologyRow, type RegulatorRecord, enforcementPointName, unknownEnforcementPoint, type EnforcementPoint } from "@metacoding.io/regulator-protocol";
+import { DEFINITION_WRITERS, INSTANCE_STORES, instanceStoreFor, isInstrumentRecord, isRegulatorRecord, parseDeclaredMetric, type InstrumentRecord, type PathologyRow, type RegulatorRecord, enforcementPointName, unknownEnforcementPoint, type EnforcementPoint } from "@metacoding.io/regulator-protocol";
+import { graderFile } from "./metrics.js";
 import { checkPathologies, loadPathologies } from "./pathologies.js";
 
 export interface RegistryProblem {
@@ -23,6 +24,8 @@ export interface RegistryProblem {
 
 export interface LoadedRegistry {
   records: RegulatorRecord[];
+  /** Instrument cards loaded from `registry/instruments/*.json` (#48), kept separate from `records`. */
+  instruments: InstrumentRecord[];
   problems: RegistryProblem[];
   /** What is worth saying but does not fail the check: today, an active record no pathology row names (#57). */
   warnings: RegistryProblem[];
@@ -48,7 +51,36 @@ export function formatEnforcementPoint(point: EnforcementPoint): string {
   return `\`${enforcementPointName(point)}\`${point.note ? ` (${point.note})` : ""}`;
 }
 
-/** Load every `regulators/*.json` record under `registryDir`, and the pathology rows beside them, validating shape only. */
+/** Load every `instruments/*.json` card under `registryDir`, validating shape only. Missing directory returns empty. */
+export async function loadInstruments(registryDir: string): Promise<{ instruments: InstrumentRecord[]; problems: RegistryProblem[] }> {
+  const dir = path.join(registryDir, "instruments");
+  const instruments: InstrumentRecord[] = [];
+  const problems: RegistryProblem[] = [];
+  let files: string[];
+  try {
+    files = (await readdir(dir)).filter((f) => f.endsWith(".json")).sort();
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { instruments: [], problems: [] };
+    throw error;
+  }
+  for (const file of files) {
+    let parsed: unknown;
+    try {
+      parsed = JSON.parse(await readFile(path.join(dir, file), "utf8"));
+    } catch (error) {
+      problems.push({ file: `instruments/${file}`, message: `not valid JSON: ${(error as Error).message}` });
+      continue;
+    }
+    if (!isInstrumentRecord(parsed)) {
+      problems.push({ file: `instruments/${file}`, message: "does not match the instrument record schema" });
+      continue;
+    }
+    instruments.push(parsed);
+  }
+  return { instruments, problems };
+}
+
+/** Load every `regulators/*.json` record under `registryDir`, the instrument cards beside them, and the pathology rows, validating shape only. */
 export async function loadRegistry(registryDir: string): Promise<LoadedRegistry> {
   const dir = path.join(registryDir, "regulators");
   const records: RegulatorRecord[] = [];
@@ -73,9 +105,11 @@ export async function loadRegistry(registryDir: string): Promise<LoadedRegistry>
     records.push(parsed);
     shortNames.set(parsed.id, path.basename(file, ".json"));
   }
+  const instruments = await loadInstruments(registryDir);
+  problems.push(...instruments.problems);
   const pathologies = await loadPathologies(registryDir);
   problems.push(...pathologies.problems);
-  return { records, problems, warnings: [], pathologies: pathologies.rows, shortNames, filesVerified: false };
+  return { records, instruments: instruments.instruments, problems, warnings: [], pathologies: pathologies.rows, shortNames, filesVerified: false };
 }
 
 /**
@@ -124,6 +158,49 @@ export async function checkRegistry(registryDir: string, root: string, options: 
     }
     if (options.today && record.status === "active" && record.ownership.reviewBy < options.today) {
       loaded.problems.push({ file, message: `review overdue since ${record.ownership.reviewBy}: review the record, then move ownership.reviewBy or retire it` });
+    }
+  }
+  const seenInstruments = new Map<string, string>();
+  for (const instrument of loaded.instruments) {
+    const file = instrument.id;
+    if (seenInstruments.has(instrument.id)) loaded.problems.push({ file, message: `duplicate id (also in ${seenInstruments.get(instrument.id)})` });
+    seenInstruments.set(instrument.id, file);
+    if (instrument.status === "retired") continue;
+    if (verifyFiles && !(await exists(path.join(root, instrument.implementation)))) {
+      loaded.problems.push({ file, message: `implementation not found: ${instrument.implementation}` });
+    }
+    if (instrument.status === "active" && instrument.evidence.tests.length === 0) {
+      loaded.problems.push({ file, message: "active instrument cites no tests" });
+    }
+    for (const test of instrument.evidence.tests) {
+      if (verifyFiles && !(await exists(path.join(root, test)))) loaded.problems.push({ file, message: `cited test not found: ${test}` });
+    }
+    if (!instrument.limitations?.length) {
+      loaded.problems.push({ file, message: "an instrument must state at least one limitation" });
+    }
+    if (instrument.status === "active" && !instrument.calibration) {
+      loaded.problems.push({ file, message: "active instrument carries no calibration report (calibration.heldOutScore is required)" });
+    }
+    if (instrument.status === "active" && !instrument.ablation) {
+      loaded.problems.push({ file, message: "active instrument names no ablation switch (`none` is allowed, with a note saying why)" });
+    }
+    if (instrument.status === "active" && !instrument.retirement) {
+      loaded.problems.push({ file, message: "active instrument states no retirement condition" });
+    }
+    const metricNamesSeen = new Set<string>();
+    for (const metric of instrument.metrics ?? []) {
+      const parsed = parseDeclaredMetric(metric.name);
+      if (!parsed || parsed.owner !== "instrument" || parsed.id !== instrument.id) {
+        loaded.problems.push({ file, message: `declares metric "${metric.name}", which does not belong to instrument "${instrument.id}"` });
+      }
+      if (metricNamesSeen.has(metric.name)) loaded.problems.push({ file, message: `declares metric "${metric.name}" twice` });
+      metricNamesSeen.add(metric.name);
+      if (verifyFiles && !(await graderFile(root, metric.grader.argv))) {
+        loaded.problems.push({ file, message: `metric "${metric.name}" declares the grader \`${metric.grader.argv.join(" ")}\`, and no argument of it is a file under the definition` });
+      }
+    }
+    if (options.today && instrument.status === "active" && instrument.ownership.reviewBy < options.today) {
+      loaded.problems.push({ file, message: `review overdue since ${instrument.ownership.reviewBy}: review the instrument, then move ownership.reviewBy or retire it` });
     }
   }
   // #57: a pathology row names what absorbs it by id; a row naming a record that is not active fails here.

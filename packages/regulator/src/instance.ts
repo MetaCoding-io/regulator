@@ -30,7 +30,7 @@
  */
 import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { ExecutionStore, INSTANCE_MANIFEST_RELATIVE_PATH, ObligationLedger, adviceContextBudget, adviceMaxChars, checkDefinition, checkRegistry, compareVersions, declaredToolsOf, guardedOutputsOf, identityContextBudget, identityMaxChars, loadRegistry, parseChangelog, planUpgrade, readAdviceSet, readIdentity, renderMigrationNotes, reviewDue, undelivered, type InstanceSnapshot, type UpgradePlan, type UpgradeStep } from "@metacoding.io/regulator-core";
+import { ExecutionStore, INSTANCE_MANIFEST_RELATIVE_PATH, MemoryStore, ObligationLedger, adviceContextBudget, adviceMaxChars, checkDefinition, checkRegistry, compareVersions, declaredToolsOf, guardedOutputsOf, identityContextBudget, identityMaxChars, loadRegistry, memoryContextBudget, memoryMaxChars, parseChangelog, planUpgrade, readAdviceSet, readIdentity, renderMigrationNotes, reviewDue, undelivered, type InstanceSnapshot, type UpgradePlan, type UpgradeStep } from "@metacoding.io/regulator-core";
 import { discoverToolchain } from "@metacoding.io/regulator-checks";
 import { DEFINITION_WRITERS, InstanceManifestSchema, assertValid, describeToolchain, sameToolchain, type DefinitionPoint, type DefinitionWriterClass, type InstanceManifest, type UpgradeEntry } from "@metacoding.io/regulator-protocol";
 import type { Exec } from "./exec.js";
@@ -242,6 +242,7 @@ export async function doctor(exec: Exec, options: DoctorOptions = {}): Promise<D
         ? `the manifest declares ${reached.map((r) => `"${r.prefix}"`).join(", ")} writable, which reaches ${reached.map((r) => `${r.tool}'s output "${r.output}"`).join(", ")}: a unit's plain write there needs no yes, so the consent the gate derives from the tool's irreversible effect is bypassed. Remove the prefix from ${INSTANCE_MANIFEST_RELATIVE_PATH} by hand (the manifest is a person's declaration; upgrade never rewrites it) and take the trade list, or its like, through the tool`
         : guarded.length ? `no manifest prefix reaches a declared tool's guarded output (${guarded.map((g) => `${g.tool}: ${g.output}`).join(", ")})` : "the definition declares no tool whose consent is derived; nothing for the manifest to reach");
     }
+    const defaultPolicy = definition.policies.find((p) => p.name === "default") ?? definition.policies[0];
     let identityOk = false;
     try {
       await readFile(path.join(repo, IDENTITY_RELATIVE_DIR, "INVARIANTS.md"));
@@ -250,7 +251,7 @@ export async function doctor(exec: Exec, options: DoctorOptions = {}): Promise<D
     if (identityOk) {
       // The instance's set, as a unit would see it: over the context budget it is partly unseen, and doctor says so (#51).
       const identity = await readIdentity(path.join(repo, IDENTITY_RELATIVE_DIR));
-      const budget = identityContextBudget(identity, identityMaxChars(definition.policies.find((p) => p.name === "default") ?? definition.policies[0]));
+      const budget = identityContextBudget(identity, identityMaxChars(defaultPolicy));
       check("identity", identity.problems.length === 0, `${IDENTITY_RELATIVE_DIR} present: ${identity.invariants.length} invariant(s), renders to ${budget.chars} of ${budget.max} characters${identity.problems.length ? `; problems: ${identity.problems.join("; ")}` : ""}`, budget.warning);
     } else {
       check("identity", false, `${IDENTITY_RELATIVE_DIR} missing: run \`regulator init\``);
@@ -258,9 +259,13 @@ export async function doctor(exec: Exec, options: DoctorOptions = {}): Promise<D
     // The instance's advice (#110), as a unit of each profile would see it: a file per declared profile, and the cut past
     // `advice.maxChars` said, not refused. An instance initialized before advice was a file set has no directory: say so.
     const advice = await readAdviceSet(path.join(repo, ADVICE_RELATIVE_DIR), definition.profiles.map((p) => ({ name: p.name, inline: (p.advice?.length ?? 0) > 0 })));
-    const adviceWarnings = Object.entries(advice.files).map(([profile, text]) => adviceContextBudget(profile, text, adviceMaxChars(definition.policies.find((p) => p.name === "default") ?? definition.policies[0])).warning).filter((w): w is string => w !== undefined);
+    const adviceWarnings = Object.entries(advice.files).map(([profile, text]) => adviceContextBudget(profile, text, adviceMaxChars(defaultPolicy)).warning).filter((w): w is string => w !== undefined);
     const adviceFiles = Object.keys(advice.files).sort();
     check("advice", advice.problems.length === 0, adviceFiles.length ? `${ADVICE_RELATIVE_DIR} present: ${adviceFiles.length} file(s) for ${adviceFiles.join(", ")}${advice.problems.length ? `; problems: ${advice.problems.map((p) => p.message).join("; ")}` : ""}` : `${ADVICE_RELATIVE_DIR} missing: seed it from the definition's advice/ (an instance initialized before advice was a file set carries none; OPERATING.md § Upgrading)`, adviceWarnings.join("; ") || undefined);
+    // Operational memory (#26): current facts against `memory.maxChars`, warned when crowded and never refused.
+    const currentMemory = await new MemoryStore(repo, now).current();
+    const memoryBudget = memoryContextBudget(currentMemory, memoryMaxChars(defaultPolicy));
+    check("memory", true, `${currentMemory.length} current fact(s), renders to ${memoryBudget.chars} of ${memoryBudget.max} characters`, memoryBudget.warning);
     const clean = await isClean(exec, repo).catch(() => false);
     const branch = await currentBranch(exec, repo).catch(() => "?");
     check("base", clean, clean ? `clean, on ${branch}` : `the base checkout has uncommitted changes (on ${branch}); nothing dispatches until it is clean`);

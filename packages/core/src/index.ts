@@ -8,7 +8,7 @@ export { TOOL_EFFECTS, effectOf, isEffectFree, isReadOnlyEffect, readOnlyViolati
 export { isReadOnlyProfile, isWritableUnder, renderProfileSection, type RenderProfileOptions } from "./profiles.js";
 export { ADVICE_CONTEXT_MAX_CHARS, adviceContextBudget, adviceFileName, adviceMaxChars, adviceProfileNamed, profileOfAdviceFile, readAdviceSet, renderAdvice, type AdviceContextBudget, type AdviceProblem, type AdviceSet, type DeclaredProfile } from "./advice.js";
 export { TurnTracker, TraceWriter } from "./trace.js";
-export { checkRegistry, formatEnforcementPoint, loadRegistry, renderBoundaryMarkdown, renderRegistryMarkdown, reviewDue, type CheckRegistryOptions, type LoadedRegistry, type RegistryProblem, type ReviewDue } from "./registry.js";
+export { checkRegistry, formatEnforcementPoint, loadInstruments, loadRegistry, renderBoundaryMarkdown, renderRegistryMarkdown, reviewDue, type CheckRegistryOptions, type LoadedRegistry, type RegistryProblem, type ReviewDue } from "./registry.js";
 export { PATHOLOGIES_FILE, PATHOLOGY_END_MARKER, checkPathologies, loadPathologies, pathologyMarker, regulatorShortName, renderAbsorbedBy, renderPathologyTable, splicePathologyTables, type LoadedPathologies } from "./pathologies.js";
 export { renderViabilityMarkdown, type AblationArm, type ViabilityOptions } from "./viability.js";
 export { LeaseHeldError, LeaseStore, ThrashDetector, type AcquireOptions, type Lease, type ThrashDetectorOptions, type ThrashSignal } from "./coordination.js";
@@ -30,7 +30,7 @@ export { AuditLog, type UnitAudit } from "./audit-log.js";
 export { checkFilesystemPath, expandToolPath, isUnderProtectedPath, prepareWritePath, type PrepareWriteOptions, type PreparedWrite, type WriteRefusal } from "./authority.js";
 export { BehavioralCanary, CANARY_INVARIANT, CANARY_UNIT_PLACEHOLDER, canaryMarker, renderCanarySection, type BehavioralCanaryPolicy, type CanaryObservation } from "./canary.js";
 export { IDENTITY_CONTEXT_MAX_CHARS, IDENTITY_FILES, checkAuthorityRefs, identityContextBudget, identityMaxChars, type IdentityContextBudget, parseForbiddenTerms, parseInvariants, readIdentity, renderIdentitySection, type AuthorityContext, type AuthorityProblem, type ForbiddenTerm, type IdentityFile, type IdentitySet, type Invariant } from "./identity.js";
-export { MemoryStore, renderMemorySection, type MemoryState, type RecordMemoryInput } from "./memory.js";
+export { MEMORY_CONTEXT_MAX_CHARS, MemoryStore, memoryContextBudget, memoryMaxChars, renderMemorySection, type MemoryContextBudget, type MemoryState, type RecordMemoryInput } from "./memory.js";
 export { checkDefinition, type CheckedDefinition, type DefinitionProblem } from "./definition.js";
 export {
   PATH_GUARDED_TOOLS, checkConsentGrants, consentBypassWarnings, consentFor, consentGrantFor, consentRequiredFor, describeConsentGrant, describeConsentRequirement, matchesConsentedCall, normalizeConsentCall, normalizeConsentPath,
@@ -40,7 +40,7 @@ export {
   checkDeclaredTools, consentDerivedFrom, declaredEffectsOf, declaredEffectsOfWorkloads, declaredToolsOf, derivedConsentGrant, guardedOutputsOf,
   type CheckDeclaredToolsOptions, type DeclaredToolOf, type DeclaredToolsCheck,
 } from "./declared-tools.js";
-export { declaredMetricsOf, fileSha256, graderFile, instrumentHeldOutScore, type DeclaredMetric } from "./metrics.js";
+export { baseRateClosure, declaredInstrumentMetricsOf, declaredMetricsOf, fileSha256, graderFile, instrumentHeldOutScore, type BaseRateClosure, type DeclaredInstrumentMetric, type DeclaredMetric } from "./metrics.js";
 export { checkCommandRunner, checkProgram, commandRunnerShapeHints, normalizeOutput, type CheckCommandRunnerOptions } from "./runners.js";
 export { checkIntelligencePolicy, globToRegExp, isCurrentSensorSignal, matchesGlob, sensorOf, sensorSignals, type CheckIntelligencePolicyOptions, type CurrentSensorSignal } from "./sensors.js";
 export { checkDispositionAuthority, continuesWithoutAnswer, dispositionForAnswer, remindable, severityForKind, undelivered, type DispositionAsk } from "./interaction.js";

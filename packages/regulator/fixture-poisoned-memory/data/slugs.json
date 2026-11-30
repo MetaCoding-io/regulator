@@ -1,0 +1,6 @@
+{
+  "records": [
+    { "id": "1", "title": "Hello World", "slug": "hello-world" },
+    { "id": "2", "title": "Release Notes", "slug": "release-notes" }
+  ]
+}

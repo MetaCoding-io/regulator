@@ -166,6 +166,7 @@ attempts per unit, and the models each unit type may use.
 | `identity.maxChars` | integer, optional | the number of characters of rendered identity a unit's prompt carries before the rendering is cut; 12000 unless set. `check`, `doctor` and the session all measure against it and warn once it is passed, and nothing is refused |
 | `identity.canary` | `{ marker, misses }`, optional | the behavioral canary: `marker` is what every reply must begin with (`{unit}` stands for the unit id), `misses` the consecutive replies without it before the host records an advisory `audit-finding`. Unset, nothing is rendered and nothing is read. The shipped `default` declares `[{unit}]` with 2 |
 | `advice.maxChars` | integer, optional | the same for a profile's advice file; 4000 unless set. `check`, `doctor` and the session's status line warn with the size, the limit and the cut, and `advice accept` refuses a file over it rather than accept advice a unit would not see |
+| `memory.maxChars` | integer, optional | the number of characters of operational memory a unit's prompt carries before older or unscoped facts are omitted; 4000 unless set. `doctor` and the session warn when current memory exceeds it, keeping scoped and newest facts first |
 
 A ceiling is made of `tokens`, `cost` (which is optional), `wallClockMs`, `turns` and
 `attempts`. The budget meter counts as the session runs and ends the attempt at the
@@ -396,6 +397,30 @@ The [regulators](/reference/regulators) page, the
 are all rendered from these records by `regulator docs`; the viability case also reads
 `registry/pathologies.json`, the [pathology catalog](/PATHOLOGIES)'s rows, each naming the
 regulators that absorb it by record id.
+
+## Instrument records
+
+`registry/instruments/<id>.json` holds one card per predictive or evaluative instrument
+(an instrument informs rather than refuses, and is graded on calibration rather than an
+enforcement boundary). An active instrument without `calibration` or an overdue `reviewBy`
+date fails `checkRegistry`.
+
+| Field | Meaning |
+| --- | --- |
+| `id` | `inst.<area>.<name>.v<n>` (or dotted segments ending in `.v<n>`) |
+| `name`, `status`, `vsmFunction`, `purpose` | the instrument's name, status (`proposed`, `active` or `retired`), VSM function and purpose |
+| `estimates` | the quantity the instrument estimates |
+| `level` | mechanism level: `base-rate`, `smoothed`, `fitted` or `model-judgment` |
+| `implementation` | path to the implementing file, verified in a source checkout |
+| `evidence.tests[]`, `evidence.lastVerifiedRevision` | test files that cover the instrument, and optionally the revision last verified |
+| `calibration.metric`, `calibration.heldOutScore`, `calibration.report`, `calibration.measuredAt`, `calibration.sampleSize`, `calibration.note` | held-out calibration score and the report that measured it; required for `active` instruments, and what `instrumentHeldOutScore` reads for judged metrics |
+| `metrics[]` | optional `MetricDeclaration` entries owned by this instrument (`instrument:<id>/<metric>`), each with `name`, `description`, `kind`, `direction`, `grader` and optional `instrument` |
+| `channels`, `scope`, `cost` | `channels.consumes[]` and `channels.emits[]`; `scope.subjects[]` and `scope.resources[]`; `cost.description` and optional `cost.measured` |
+| `limitations[]` | at least one stated limitation is required |
+| `ownership.owner`, `ownership.introduced`, `ownership.reviewBy` | ownership and calendar review date |
+| `ablation.switch`, `ablation.note` | ablation switch and note |
+| `retirement.condition` | when the instrument may be retired |
+| `introducedIn` | semver version that first shipped the card, or `unreleased` |
 
 ## Identity seed
 

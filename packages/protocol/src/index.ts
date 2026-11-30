@@ -382,7 +382,7 @@ export { TokenUsageSchema, ToolCallRecordSchema, TurnRecordSchema, isTurnRecord,
 export { ToolEffectSchema, type ToolEffect } from "./effects.js";
 export { CapabilityProfileSchema, ConsentGrantSchema, ReasoningLevelSchema, isCapabilityProfile, type CapabilityProfile, type ConsentGrant, type ReasoningLevel } from "./profiles.js";
 export { MemoryEntrySchema, MemoryEventSchema, MemorySeedSchema, isMemoryEvent, type MemoryEntry, type MemoryEvent, type MemorySeed } from "./memory.js";
-export { ENFORCEMENT_POINTS, EnforcementPointSchema, MechanismLevelSchema, RegulatorRecordSchema, enforcementPointName, isRegulatorRecord, unknownEnforcementPoint, type EnforcementPoint, type EnforcementWhere, type MechanismLevel, type RegulatorRecord } from "./registry.js";
+export { ENFORCEMENT_POINTS, EnforcementPointSchema, InstrumentCalibrationSchema, InstrumentLevelSchema, InstrumentRecordSchema, MechanismLevelSchema, RegulatorRecordSchema, enforcementPointName, isInstrumentRecord, isRegulatorRecord, unknownEnforcementPoint, type EnforcementPoint, type EnforcementWhere, type InstrumentCalibration, type InstrumentLevel, type InstrumentRecord, type MechanismLevel, type RegulatorRecord } from "./registry.js";
 export {
   ConsequenceSchema, ContractProvenanceSchema, DelegatedDecisionSchema, EvidenceExpectationSchema, ExpectationCheckSchema, FixedDecisionSchema,
   ResultReportInputSchema, ResultReportSchema, UnresolvedDecisionSchema, UnresolvedHandlingSchema, UnresolvedOutcomeSchema,

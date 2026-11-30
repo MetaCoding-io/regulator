@@ -72,6 +72,13 @@ export const PolicyDefinitionSchema = Type.Object({
   advice: Type.Optional(Type.Object({
     maxChars: Type.Integer({ minimum: 100 }),
   }, { additionalProperties: false })),
+  /**
+   * Operational memory's room in the prompt (#26): the characters of rendered memory a unit's prompt carries before
+   * older or unscoped facts are omitted. Unset, the default (`MEMORY_CONTEXT_MAX_CHARS` in core, 4000).
+   */
+  memory: Type.Optional(Type.Object({
+    maxChars: Type.Optional(Type.Integer({ minimum: 1 })),
+  }, { additionalProperties: false })),
   /** S2's declared numbers (lesson 12): what counts as oscillation. */
   coordination: Type.Optional(Type.Object({
     /** Edits to one file within one unit before the thrash detector signals. */

@@ -1,6 +1,7 @@
 import { Type, type Static } from "typebox";
 import { Value } from "typebox/value";
 import { AblationSwitchSchema } from "./evals.js";
+import { MetricDeclarationSchema } from "./metrics.js";
 import { VsmSystemSchema } from "./vsm-systems.js";
 
 /**
@@ -135,4 +136,89 @@ export type RegulatorRecord = Static<typeof RegulatorRecordSchema>;
 
 export function isRegulatorRecord(value: unknown): value is RegulatorRecord {
   return Value.Check(RegulatorRecordSchema, value);
+}
+
+/**
+ * Mechanism hierarchy for predictive instruments (open questions §4, #48):
+ * - `base-rate`: deterministic counts and rates over the execution store
+ * - `smoothed`: chosen-parameter estimator (e.g. moving or exponentially weighted average)
+ * - `fitted`: parameters learned from instance records (regression, sequence model)
+ * - `model-judgment`: language model estimate with reasons
+ */
+export const InstrumentLevelSchema = Type.Union([
+  Type.Literal("base-rate"),
+  Type.Literal("smoothed"),
+  Type.Literal("fitted"),
+  Type.Literal("model-judgment"),
+]);
+export type InstrumentLevel = Static<typeof InstrumentLevelSchema>;
+
+/** Held-out calibration evidence for an instrument card (#48). */
+export const InstrumentCalibrationSchema = Type.Object(
+  {
+    /** Calibration metric the instrument is graded on (e.g. brier, log-loss, mae). */
+    metric: Type.String({ minLength: 1 }),
+    /** Held-out calibration score produced by the calibration report. */
+    heldOutScore: Type.Number(),
+    /** Committed report or calibration artifact that produced this score. */
+    report: Type.String({ minLength: 1 }),
+    /** ISO date or timestamp when the calibration score was measured. */
+    measuredAt: Type.Optional(Type.String({ minLength: 1 })),
+    /** Number of held-out observations in the calibration sample. */
+    sampleSize: Type.Optional(Type.Integer({ minimum: 1 })),
+    /** Optional notes on rubric, baseline, or evaluated model. */
+    note: Type.Optional(Type.String({ minLength: 1 })),
+  },
+  { additionalProperties: false },
+);
+export type InstrumentCalibration = Static<typeof InstrumentCalibrationSchema>;
+
+/**
+ * An instrument's identity card (#48): informs rather than refuses, estimates a
+ * named quantity at a declared mechanism level, and carries its held-out calibration
+ * score and report provenance.
+ */
+export const InstrumentRecordSchema = Type.Object(
+  {
+    id: Type.String({ pattern: "^inst\\.[a-z0-9-]+(?:\\.[a-z0-9-]+)*\\.v\\d+$" }),
+    name: Type.String({ minLength: 1 }),
+    status: Type.Union([Type.Literal("proposed"), Type.Literal("active"), Type.Literal("retired")]),
+    vsmFunction: VsmSystemSchema,
+    purpose: Type.String({ minLength: 1 }),
+    /** What quantity this instrument estimates (e.g. unit closure probability). */
+    estimates: Type.String({ minLength: 1 }),
+    level: InstrumentLevelSchema,
+    implementation: Type.String({ minLength: 1 }),
+    evidence: Type.Object(
+      { tests: Type.Array(Type.String({ minLength: 1 })), lastVerifiedRevision: Type.Optional(Type.String()) },
+      { additionalProperties: false },
+    ),
+    /** Held-out calibration score and report provenance; required on active instruments. */
+    calibration: Type.Optional(InstrumentCalibrationSchema),
+    /** Metrics owned and declared by this instrument (`instrument:<id>/<metric>`). */
+    metrics: Type.Optional(Type.Array(MetricDeclarationSchema)),
+    channels: Type.Optional(
+      Type.Object({ consumes: Type.Array(Type.String({ minLength: 1 })), emits: Type.Array(Type.String({ minLength: 1 })) }, { additionalProperties: false }),
+    ),
+    scope: Type.Optional(
+      Type.Object({ subjects: Type.Array(Type.String({ minLength: 1 })), resources: Type.Array(Type.String({ minLength: 1 })) }, { additionalProperties: false }),
+    ),
+    cost: Type.Optional(
+      Type.Object({ description: Type.String({ minLength: 1 }), measured: Type.Optional(Type.String({ minLength: 1 })) }, { additionalProperties: false }),
+    ),
+    limitations: Type.Optional(Type.Array(Type.String({ minLength: 1 }))),
+    ownership: Type.Object(
+      { owner: Type.String({ minLength: 1 }), introduced: isoDate, reviewBy: isoDate },
+      { additionalProperties: false },
+    ),
+    ablation: Type.Optional(Type.Object({ switch: AblationSwitchSchema, note: Type.String({ minLength: 1 }) }, { additionalProperties: false })),
+    retirement: Type.Optional(Type.Object({ condition: Type.String({ minLength: 1 }) }, { additionalProperties: false })),
+    introducedIn: Type.Optional(Type.String({ pattern: "^(\\d+\\.\\d+\\.\\d+|unreleased)$" })),
+  },
+  { additionalProperties: false },
+);
+export type InstrumentRecord = Static<typeof InstrumentRecordSchema>;
+
+export function isInstrumentRecord(value: unknown): value is InstrumentRecord {
+  return Value.Check(InstrumentRecordSchema, value);
 }

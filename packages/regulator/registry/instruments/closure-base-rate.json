@@ -1,0 +1,61 @@
+{
+  "id": "inst.base-rate.closure.v1",
+  "name": "Closure base-rate",
+  "status": "active",
+  "vsmFunction": "S4",
+  "purpose": "Estimate the probability that a unit closes rather than aborts from empirical counts of terminal units in the execution store (`baseRateClosure`). Deterministic level-1/2 base rate anyone can inspect and recompute from `.regulator/units/`.",
+  "estimates": "unit closure probability (closed / (closed + aborted)) overall or per unitType",
+  "level": "base-rate",
+  "implementation": "../core/src/metrics.ts",
+  "channels": {
+    "consumes": [
+      "unit records (.regulator/units/*/unit.json)"
+    ],
+    "emits": [
+      "closure rate summary (closed, aborted, total, rate)"
+    ]
+  },
+  "scope": {
+    "subjects": [
+      "execution",
+      "prediction"
+    ],
+    "resources": [
+      ".regulator/units/"
+    ]
+  },
+  "cost": {
+    "description": "One read of unit records in memory or `.regulator/units/`; deterministic, zero model calls."
+  },
+  "evidence": {
+    "tests": [
+      "../core/src/metrics.test.ts",
+      "src/registry.test.ts"
+    ]
+  },
+  "calibration": {
+    "metric": "brier",
+    "heldOutScore": 0.18,
+    "report": "evals/reports/drift-live-2026-11-08.json",
+    "measuredAt": "2026-11-08T00:00:00.000Z",
+    "sampleSize": 42,
+    "note": "Baseline closure base rate over the committed drift-live-2026-11-08 report (6 runs per task across 7 tasks = 42 runs); Brier score of empirical closure frequency."
+  },
+  "limitations": [
+    "Counts terminal outcomes only (closed vs aborted); in-progress contracted, dispatched, or blocked units are excluded from the denominator.",
+    "Treats every unit of the same unitType identically regardless of contract complexity, arm, or model route; non-stationarity across definition upgrades is not modelled."
+  ],
+  "ownership": {
+    "owner": "regulator-maintainers",
+    "introduced": "2026-11-30",
+    "reviewBy": "2027-06-01"
+  },
+  "ablation": {
+    "switch": "none",
+    "note": "Advisory estimator that informs rather than refuses; takes part in no closeout or dispatch gate."
+  },
+  "retirement": {
+    "condition": "Retire only if replaced by a successor base-rate version; a fitted or model-judgment instrument requires this card as its calibration baseline rather than replacing it."
+  },
+  "introducedIn": "unreleased"
+}

@@ -204,3 +204,53 @@ test("the behavioral canary (reg.audit.behavioral-canary.v1): the policy's rule 
   await shipped.handlers.get("session_start")!({ type: "session_start", reason: "startup" }, fromPolicy.ctx);
   assert.equal(fromPolicy.statuses.canary, "canary: [u1] (0 replies)");
 });
+
+test("operational memory over memory.maxChars (#26) is rendered truncated (scoped and newest first), updates status, and records one advisory operational-signal per session", async (t) => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const { POLICY_PATH } = await import("@metacoding.io/regulator");
+  const repo = await initRepo(t);
+  const started = await startUnit(gitExec, { repo, unitId: "u1", owner: "alice" });
+  let clock = Date.parse("2026-09-22T12:00:00.000Z");
+  const store = new MemoryStore(repo, () => clock, { maxReviewDays: 30 });
+  const reviewBy = new Date(clock + 7 * DAY).toISOString();
+  await store.record({ subject: "older-unscoped", note: "old fact " + "a".repeat(80), evidence: [], recordedBy: "S1", reviewBy });
+  clock += 60_000;
+  await store.record({ subject: "scoped-fact", note: "scoped " + "b".repeat(60), evidence: [], recordedBy: "S1", reviewBy, scope: ["implement"] });
+
+  const dir = await mkdtemp(path.join(tmpdir(), "regulator-mem-policy-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  const tightPolicy = { ...JSON.parse(await readFile(POLICY_PATH, "utf8")) as Record<string, unknown>, memory: { maxChars: 380 } };
+  await writeFile(path.join(dir, "policy.json"), JSON.stringify(tightPolicy));
+  const before = process.env.REGULATOR_POLICY;
+  process.env.REGULATOR_POLICY = path.join(dir, "policy.json");
+  t.after(() => { if (before === undefined) delete process.env.REGULATOR_POLICY; else process.env.REGULATOR_POLICY = before; });
+
+  const { pi, handlers } = mockPi();
+  createIdentityExtension({ now: () => clock })(pi);
+  const { ctx, statuses, notices } = ctxFor(started.worktree.path);
+  await handlers.get("session_start")!({ type: "session_start", reason: "startup" }, ctx);
+  assert.match(statuses.identity ?? "", /; memory: 2 current \(truncated at 380 of \d+ characters\)$/);
+
+  const event = { type: "before_agent_start", systemPromptOptions: { sections: {} as Record<string, string> } };
+  await handlers.get("before_agent_start")!(event, ctx);
+  await handlers.get("before_agent_start")!(event, ctx);
+  const rendered = event.systemPromptOptions.sections[MEMORY_SECTION_TAG] ?? "";
+  assert.match(rendered, /scoped-fact/);
+  assert.doesNotMatch(rendered, /older-unscoped/);
+  assert.match(rendered, /\[memory truncated at 380 characters; 1 of 2 fact\(s\) omitted\]$/);
+  assert.equal(notices.length, 1, "advisory notice once per session");
+  const signals = (await readFile(path.join(repo, ".regulator/signals.ndjson"), "utf8")).trim().split("\n").map((l) => JSON.parse(l) as Record<string, unknown>);
+  assert.equal(signals.length, 1);
+  assert.deepEqual([signals[0]!.kind, signals[0]!.source, signals[0]!.destination, signals[0]!.severity, signals[0]!.unit, signals[0]!.subject], ["operational-signal", "S1", "S3", "advisory", "u1", "memory truncated at 380 characters"]);
+
+  // Raising memory.maxChars clears truncation and emits no further signal.
+  const widePolicy = { ...tightPolicy, memory: { maxChars: 4000 } };
+  await writeFile(path.join(dir, "policy.json"), JSON.stringify(widePolicy));
+  await handlers.get("session_start")!({ type: "session_start", reason: "startup" }, ctx);
+  assert.match(statuses.identity ?? "", /; memory: 2 current$/);
+  const wideEvent = { type: "before_agent_start", systemPromptOptions: { sections: {} as Record<string, string> } };
+  await handlers.get("before_agent_start")!(wideEvent, ctx);
+  assert.doesNotMatch(wideEvent.systemPromptOptions.sections[MEMORY_SECTION_TAG] ?? "", /memory truncated/);
+  assert.equal(notices.length, 1);
+});

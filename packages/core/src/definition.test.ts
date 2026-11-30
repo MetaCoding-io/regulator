@@ -202,6 +202,31 @@ test("refused: a judged metric — one with an instrument ref — until the inst
   ]);
 });
 
+test("resolved (#48): an instrument card with a held-out calibration score satisfies judged workload metrics and declared instrument:<id>/<metric> metrics", async (t) => {
+  const calibrated = {
+    id: "inst.judge.consequential.v1",
+    name: "Consequential judge",
+    status: "active",
+    vsmFunction: "S4",
+    purpose: "Judges consequential emergent decisions",
+    estimates: "consequential emergent decision probability",
+    level: "model-judgment",
+    implementation: "workload/pf/turnover.mjs",
+    evidence: { tests: ["workload/pf/turnover.mjs"] },
+    calibration: { metric: "brier", heldOutScore: 0.14, report: "evals/reports/pf.json" },
+    metrics: [{ name: "instrument:inst.judge.consequential.v1/brier", description: "Brier score", kind: "score", direction: "lower", grader: { argv: ["node", "workload/pf/turnover.mjs"] } }],
+    limitations: ["Depends on judge rubric."],
+    ownership: { owner: "regulator-maintainers", introduced: "2026-11-30", reviewBy: "2027-06-01" },
+    ablation: { switch: "none", note: "Advisory" },
+    retirement: { condition: "Superseded." },
+  };
+  assert.deepEqual(await metricsDefinition(t, {
+    metrics: [{ ...turnover, name: "workload:pf/viewQuality", kind: "score", direction: "higher", instrument: "inst.judge.consequential.v1" }],
+    suiteMetrics: ["closed", "workload:pf/viewQuality", "instrument:inst.judge.consequential.v1/brier"],
+    files: { "registry/instruments/judge.json": JSON.stringify(calibrated) },
+  }), []);
+});
+
 test("a committed report over a declared suite version says the same optimisation target the suite marks", async (t) => {
   const fingerprint = { node: "v22", platform: "linux", arch: "x64", pi: "0.87.0", harnessRevision: "a".repeat(40), dispatcher: "scripted:manager", model: "none", registry: 1, policies: {} };
   const report = { suite: { name: "pf", version: 1 }, generatedAt: "t", fingerprint, arms: [], lifts: [], runs: [], interpretation: "read", interpretedBy: "alice" };

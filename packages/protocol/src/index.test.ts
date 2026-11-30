@@ -4,6 +4,7 @@ import { Value } from "typebox/value";
 import {
   AuditFindingSchema, PolicyProposalSchema, AlgedonicSignalSchema,
   VsmMessageSchema, channelCanMutateS5,
+  InstrumentLevelSchema, InstrumentCalibrationSchema, InstrumentRecordSchema,
 } from "./index.js";
 
 const envelope = {
@@ -72,4 +73,29 @@ test("a constraint carries no evidence (#191): the envelope's evidence key is re
   const constraint = messages.find((message) => message.kind === "constraint")!;
   assert.equal(Value.Check(VsmMessageSchema, constraint), true);
   assert.equal(Value.Check(VsmMessageSchema, { ...constraint, evidence: envelope.evidence }), false);
+});
+
+test("instrument schemas (#48) enforce closed fields, levels, and calibration metadata", () => {
+  for (const level of ["base-rate", "smoothed", "fitted", "model-judgment"]) {
+    assert.equal(Value.Check(InstrumentLevelSchema, level), true);
+  }
+  assert.equal(Value.Check(InstrumentLevelSchema, "unknown"), false);
+  const calibration = { metric: "brier", heldOutScore: 0.18, report: "evals/reports/drift-live-2026-11-08.json" };
+  assert.equal(Value.Check(InstrumentCalibrationSchema, calibration), true);
+  assert.equal(Value.Check(InstrumentCalibrationSchema, { ...calibration, extra: 1 }), false);
+  const instrument = {
+    id: "inst.base-rate.closure.v1",
+    name: "Closure base-rate",
+    status: "active",
+    vsmFunction: "S4",
+    purpose: "Empirical closure probability",
+    estimates: "closure probability",
+    level: "base-rate",
+    implementation: "../core/src/metrics.ts",
+    evidence: { tests: ["../core/src/metrics.test.ts"] },
+    calibration,
+    ownership: { owner: "regulator-maintainers", introduced: "2026-11-30", reviewBy: "2027-06-01" },
+  };
+  assert.equal(Value.Check(InstrumentRecordSchema, instrument), true);
+  assert.equal(Value.Check(InstrumentRecordSchema, { ...instrument, extra: true }), false);
 });

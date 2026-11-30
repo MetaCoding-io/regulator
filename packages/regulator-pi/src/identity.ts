@@ -34,7 +34,7 @@ import path from "node:path";
 import { Type } from "typebox";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
 import { ReportedEvidenceSchema } from "@metacoding.io/regulator-protocol";
-import { BehavioralCanary, CANARY_INVARIANT, ExecutionStore, MemoryStore, appendSignal, canaryMarker, identityContextBudget, identityMaxChars, readIdentity, renderCanarySection, renderIdentitySection, renderMemorySection, type BehavioralCanaryPolicy, type IdentitySet } from "@metacoding.io/regulator-core";
+import { BehavioralCanary, CANARY_INVARIANT, ExecutionStore, MEMORY_RELATIVE_PATH, MemoryStore, appendSignal, canaryMarker, identityContextBudget, identityMaxChars, memoryContextBudget, memoryMaxChars, readIdentity, renderCanarySection, renderIdentitySection, renderMemorySection, type BehavioralCanaryPolicy, type IdentitySet } from "@metacoding.io/regulator-core";
 import { readFile } from "node:fs/promises";
 import { isPolicyDefinition } from "@metacoding.io/regulator-protocol";
 import { randomUUID } from "node:crypto";
@@ -80,8 +80,12 @@ export function createIdentityExtension(options: IdentityExtensionOptions = {}):
     let memory: MemoryStore | undefined;
     /** Whether this session has already said its identity is truncated: once per session, not per turn. */
     let truncationSignalled = false;
+    /** Whether this session has already said its memory is truncated: once per session, not per turn. */
+    let memoryTruncationSignalled = false;
     /** The budget policy's `identity.maxChars`, or the default (#91): read with the policy the budget extension reads. */
     let maxChars = identityMaxChars();
+    /** The budget policy's `memory.maxChars`, or the default (#26): read with the policy the budget extension reads. */
+    let memoryMax = memoryMaxChars();
     /** The policy's `identity.canary`, if any, and the canary built from it for this session. */
     let canaryPolicy: BehavioralCanaryPolicy | undefined;
     let canary: BehavioralCanary | undefined;
@@ -92,7 +96,9 @@ export function createIdentityExtension(options: IdentityExtensionOptions = {}):
       identity = undefined;
       memory = undefined;
       truncationSignalled = false;
+      memoryTruncationSignalled = false;
       maxChars = identityMaxChars();
+      memoryMax = memoryMaxChars();
       canaryPolicy = undefined;
       canary = undefined;
       try {
@@ -105,6 +111,7 @@ export function createIdentityExtension(options: IdentityExtensionOptions = {}):
         const value: unknown = JSON.parse(await readFile(policyPath, "utf8"));
         if (isPolicyDefinition(value)) {
           maxChars = identityMaxChars(value);
+          memoryMax = memoryMaxChars(value);
           canaryPolicy = value.identity?.canary;
         }
       } catch { /* no policy readable here: the default limit applies, and the budget extension says so about the policy */ }
@@ -123,11 +130,14 @@ export function createIdentityExtension(options: IdentityExtensionOptions = {}):
       // The marker is this session's: the unit id is in it, so the rule is one no model has seen before this instance.
       if (canaryPolicy) canary = new BehavioralCanary(canaryMarker(canaryPolicy.marker, unitId), canaryPolicy.misses);
       if (canary) ctx.ui.setStatus("canary", `canary: ${canary.marker} (0 replies)`);
-      const current = memory ? (await memory.current(unitType)).length : 0;
+      const currentEntries = memory ? await memory.current(unitType) : [];
+      const current = currentEntries.length;
       const problems = identity.problems.length ? `; ${identity.problems.length} problem(s)` : "";
       const budget = identityContextBudget(identity, maxChars);
       const truncated = budget.truncated ? `; truncated at ${budget.max} of ${budget.chars} characters` : "";
-      ctx.ui.setStatus("identity", identity.invariants.length ? `identity: ${identity.invariants.map((i) => i.id).join(", ")}${problems}${truncated}; memory: ${current} current` : `identity: none found under ${IDENTITY_RELATIVE_DIR}${problems}`);
+      const memBudget = memoryContextBudget(currentEntries, memoryMax);
+      const memTruncated = memBudget.truncated ? ` (truncated at ${memBudget.max} of ${memBudget.chars} characters)` : "";
+      ctx.ui.setStatus("identity", identity.invariants.length ? `identity: ${identity.invariants.map((i) => i.id).join(", ")}${problems}${truncated}; memory: ${current} current${memTruncated}` : `identity: none found under ${IDENTITY_RELATIVE_DIR}${problems}`);
       if (identity.problems.length) ctx.ui.notify(`regulator: identity problems — ${identity.problems.join("; ")}`, "warning");
     });
 
@@ -150,7 +160,21 @@ export function createIdentityExtension(options: IdentityExtensionOptions = {}):
           ctx.ui.notify(`regulator: ${budget.warning}`, "warning");
         }
       }
-      if (memory) event.systemPromptOptions.sections[MEMORY_SECTION_TAG] = renderMemorySection(await memory.current(unitType));
+      if (memory) {
+        const currentEntries = await memory.current(unitType);
+        event.systemPromptOptions.sections[MEMORY_SECTION_TAG] = renderMemorySection(currentEntries, { maxChars: memoryMax });
+        const memBudget = memoryContextBudget(currentEntries, memoryMax);
+        if (memBudget.warning && !memoryTruncationSignalled) {
+          memoryTruncationSignalled = true;
+          await appendSignal(base || ctx.cwd, {
+            id: randomUUID(), timestamp: new Date(now()).toISOString(), source: "S1", kind: "operational-signal", channel: "signal", destination: "S3", severity: "advisory",
+            subject: `memory truncated at ${memBudget.max} characters`, ...(unitId ? { unit: unitId } : {}),
+            observation: `This unit's prompt carries truncated operational memory: ${memBudget.warning}`,
+            evidence: [{ class: "file" as const, ref: MEMORY_RELATIVE_PATH, observation: `${memBudget.omitted.length} of ${memBudget.total} fact(s) omitted (${memBudget.chars} > ${memBudget.max} chars)` }],
+          });
+          ctx.ui.notify(`regulator: ${memBudget.warning}`, "warning");
+        }
+      }
       // Its own section, so the identity's character limit never cuts the rule the canary depends on.
       if (canary) event.systemPromptOptions.sections[CANARY_SECTION_TAG] = renderCanarySection(canary.marker);
       return undefined;

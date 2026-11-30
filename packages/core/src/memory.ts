@@ -108,10 +108,92 @@ export class MemoryStore {
   }
 }
 
+const MEMORY_EMPTY_MESSAGE = "Operational memory (S3): nothing current. Record what you learn about this environment with `remember`; each fact expires and is reviewed.";
+const MEMORY_HEADER = "Operational memory (S3): what earlier units learned about this environment. Facts, not rules — each expires on its review-by date. Not identity; a fact that turns out to be policy is proposed, not remembered.";
+
+/**
+ * The characters of operational memory a unit's prompt carries before facts are omitted when the budget policy declares
+ * no `memory.maxChars`.
+ */
+export const MEMORY_CONTEXT_MAX_CHARS = 4000;
+
+/** The limit that applies under a budget policy: its `memory.maxChars`, or the default. */
+export function memoryMaxChars(policy?: { memory?: { maxChars?: number } } | undefined): number {
+  return policy?.memory?.maxChars ?? MEMORY_CONTEXT_MAX_CHARS;
+}
+
+function formatMemoryLine(e: MemoryState): string {
+  return `- ${e.subject}: ${e.note} (recorded ${e.recordedAt.slice(0, 10)} by ${e.recordedBy}${e.unit ? ` in unit ${e.unit}` : ""}; review by ${e.reviewBy.slice(0, 10)}${e.scope?.length ? `; for ${e.scope.join(", ")} units` : ""})`;
+}
+
+/** Priority order when memory must fit a context cap: scoped facts before unscoped, then newest first by `recordedAt`. */
+function orderMemoryEntries(entries: readonly MemoryState[]): MemoryState[] {
+  return [...entries].sort((a, b) => {
+    const aScoped = (a.scope?.length ?? 0) > 0 ? 1 : 0;
+    const bScoped = (b.scope?.length ?? 0) > 0 ? 1 : 0;
+    if (aScoped !== bScoped) return bScoped - aScoped;
+    return Date.parse(b.recordedAt) - Date.parse(a.recordedAt);
+  });
+}
+
+function fitMemoryLines(ordered: readonly MemoryState[], maxChars: number): { lines: string[]; chars: number; kept: number; omitted: MemoryState[] } {
+  const formatted = ordered.map(formatMemoryLine);
+  const whole = [MEMORY_HEADER, ...formatted].join("\n");
+  const chars = whole.length;
+  if (chars <= maxChars) return { lines: formatted, chars, kept: ordered.length, omitted: [] };
+  const keptLines: string[] = [];
+  let used = MEMORY_HEADER.length;
+  if (used <= maxChars) {
+    for (const line of formatted) {
+      if (used + 1 + line.length > maxChars) break;
+      used += 1 + line.length;
+      keptLines.push(line);
+    }
+  }
+  return { lines: keptLines, chars, kept: keptLines.length, omitted: ordered.slice(keptLines.length) };
+}
+
+export interface MemoryContextBudget {
+  /** What the current memory entries render to without truncation. */
+  chars: number;
+  /** What a unit's prompt carries. */
+  max: number;
+  /** Total current entries considered. */
+  total: number;
+  /** Entries kept within `max`. */
+  kept: number;
+  /** Entries omitted by the cap. */
+  omitted: MemoryState[];
+  truncated: boolean;
+  /** What `doctor` and the session say when memory is truncated. */
+  warning?: string;
+}
+
+/** Operational memory against its context budget: past the cap, older or unscoped facts are omitted, and this makes the cut visible. */
+export function memoryContextBudget(entries: readonly MemoryState[], maxChars: number = MEMORY_CONTEXT_MAX_CHARS): MemoryContextBudget {
+  if (!entries.length) return { chars: MEMORY_EMPTY_MESSAGE.length, max: maxChars, total: 0, kept: 0, omitted: [], truncated: false };
+  const ordered = orderMemoryEntries(entries);
+  const fit = fitMemoryLines(ordered, maxChars);
+  if (fit.omitted.length === 0) return { chars: fit.chars, max: maxChars, total: ordered.length, kept: fit.kept, omitted: [], truncated: false };
+  const subjects = fit.omitted.map((e) => e.subject).join(", ");
+  return {
+    chars: fit.chars,
+    max: maxChars,
+    total: ordered.length,
+    kept: fit.kept,
+    omitted: fit.omitted,
+    truncated: true,
+    warning: `operational memory renders to ${fit.chars} characters (${ordered.length} current fact(s)) and a unit's prompt carries ${maxChars}: ${fit.omitted.length} fact(s) (${subjects}) are omitted. Retract stale facts, scope them, or raise \`memory.maxChars\` in the budget policy; the store is authoritative either way.`,
+  };
+}
+
 /** Memory as the model sees it: facts with their expiry, never as instructions and never as identity. */
-export function renderMemorySection(entries: readonly MemoryState[]): string {
-  if (!entries.length) return "Operational memory (S3): nothing current. Record what you learn about this environment with `remember`; each fact expires and is reviewed.";
-  const lines = ["Operational memory (S3): what earlier units learned about this environment. Facts, not rules — each expires on its review-by date. Not identity; a fact that turns out to be policy is proposed, not remembered."];
-  for (const e of entries) lines.push(`- ${e.subject}: ${e.note} (recorded ${e.recordedAt.slice(0, 10)} by ${e.recordedBy}${e.unit ? ` in unit ${e.unit}` : ""}; review by ${e.reviewBy.slice(0, 10)}${e.scope?.length ? `; for ${e.scope.join(", ")} units` : ""})`);
-  return lines.join("\n");
+export function renderMemorySection(entries: readonly MemoryState[], options: { maxChars?: number } = {}): string {
+  if (!entries.length) return MEMORY_EMPTY_MESSAGE;
+  const max = options.maxChars ?? MEMORY_CONTEXT_MAX_CHARS;
+  const ordered = orderMemoryEntries(entries);
+  const fit = fitMemoryLines(ordered, max);
+  if (fit.omitted.length === 0) return [MEMORY_HEADER, ...fit.lines].join("\n");
+  const head = MEMORY_HEADER.length <= max ? [MEMORY_HEADER, ...fit.lines].join("\n") : MEMORY_HEADER.slice(0, max);
+  return `${head}\n[memory truncated at ${max} characters; ${fit.omitted.length} of ${ordered.length} fact(s) omitted]`;
 }

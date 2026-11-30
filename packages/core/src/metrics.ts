@@ -15,7 +15,8 @@
 import { createHash } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import path from "node:path";
-import type { MetricDeclaration, WorkloadDefinition } from "@metacoding.io/regulator-protocol";
+import type { InstrumentRecord, MetricDeclaration, UnitRecord, WorkloadDefinition } from "@metacoding.io/regulator-protocol";
+import { loadInstruments } from "./registry.js";
 
 export interface DeclaredMetric {
   declaration: MetricDeclaration;
@@ -23,10 +24,26 @@ export interface DeclaredMetric {
   workload: string;
 }
 
+export interface DeclaredInstrumentMetric {
+  declaration: MetricDeclaration;
+  /** The instrument that declares it. */
+  instrument: InstrumentRecord;
+}
+
 /** The declarations the definition's workloads carry, by metric name; a name declared twice keeps the first. */
 export function declaredMetricsOf(workloads: readonly WorkloadDefinition[]): Map<string, DeclaredMetric> {
   const out = new Map<string, DeclaredMetric>();
   for (const w of workloads) for (const m of w.metrics ?? []) if (!out.has(m.name)) out.set(m.name, { declaration: m, workload: w.name });
+  return out;
+}
+
+/** The declarations non-retired instrument cards carry, by metric name; a name declared twice keeps the first. */
+export function declaredInstrumentMetricsOf(instruments: readonly InstrumentRecord[]): Map<string, DeclaredInstrumentMetric> {
+  const out = new Map<string, DeclaredInstrumentMetric>();
+  for (const inst of instruments) {
+    if (inst.status === "retired") continue;
+    for (const m of inst.metrics ?? []) if (!out.has(m.name)) out.set(m.name, { declaration: m, instrument: inst });
+  }
   return out;
 }
 
@@ -55,10 +72,35 @@ export async function fileSha256(root: string, file: string): Promise<string> {
 }
 
 /**
- * The held-out score an instrument record carries for the instrument a judged metric names. No instrument record kind
- * exists yet, so this resolves nothing: the definition check refuses every judged metric through it, and the record,
- * when it lands, is what makes this return a number.
+ * The held-out calibration score carried by an instrument record under `<root>/registry/instruments/*.json`.
+ * Returns `undefined` when no non-retired instrument card matches `instrument` or carries `calibration.heldOutScore`.
  */
-export async function instrumentHeldOutScore(_root: string, _instrument: string): Promise<number | undefined> {
-  return undefined;
+export async function instrumentHeldOutScore(root: string, instrument: string): Promise<number | undefined> {
+  const { instruments } = await loadInstruments(path.join(root, "registry"));
+  const record = instruments.find((inst) => inst.id === instrument && inst.status !== "retired");
+  return record?.calibration?.heldOutScore;
+}
+
+export interface BaseRateClosure {
+  unitType?: string;
+  closed: number;
+  aborted: number;
+  total: number;
+  rate: number | undefined;
+}
+
+/**
+ * Deterministic level-1/2 base-rate estimator over the execution store's units:
+ * empirical closure probability `closed / (closed + aborted)` over terminal units, optionally filtered by `unitType`.
+ */
+export function baseRateClosure(units: readonly Pick<UnitRecord, "status" | "unitType">[], unitType?: string): BaseRateClosure {
+  const scoped = unitType === undefined ? units : units.filter((u) => u.unitType === unitType);
+  let closed = 0;
+  let aborted = 0;
+  for (const u of scoped) {
+    if (u.status === "closed") closed += 1;
+    else if (u.status === "aborted") aborted += 1;
+  }
+  const total = closed + aborted;
+  return { ...(unitType === undefined ? {} : { unitType }), closed, aborted, total, rate: total > 0 ? closed / total : undefined };
 }

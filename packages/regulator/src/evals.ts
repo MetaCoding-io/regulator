@@ -17,7 +17,7 @@
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { baselineCheck, fileSha256, graderFile, lifts, loadRegistry, namedRoute, routeFor, routeNames, summarizeArms, taskTable } from "@metacoding.io/regulator-core";
+import { baselineCheck, declaredInstrumentMetricsOf, fileSha256, graderFile, lifts, loadInstruments, loadRegistry, namedRoute, routeFor, routeNames, summarizeArms, taskTable } from "@metacoding.io/regulator-core";
 import { EvalSuiteSchema, assertValid, type AdviceOverrideFingerprint, type FileHash, type ProbeRecord, type MetricDirection, declaredMetrics, optimisedMetrics, parseDeclaredMetric, type EnvironmentFingerprint, type EvalArm, type EvalReport, type EvalRun, type EvalSuite, type GraderFingerprint, type PolicyDefinition, type WorkContract, type WorkloadDefinition, checkNames, describeToolchain, metricNames, sameToolchain, type Toolchain } from "@metacoding.io/regulator-protocol";
 import { discoverToolchain } from "@metacoding.io/regulator-checks";
 import { blockedDetail, driveUnit, type Dispatcher } from "./controller.js";
@@ -151,13 +151,23 @@ export function contractForArm(contract: WorkContract, arm: EvalArm): WorkContra
 export async function declaredGradersFor(suite: EvalSuite, root: string): Promise<DeclaredGrader[]> {
   const targets = optimisedMetrics(suite.metrics);
   if (targets.length > 1) throw new Error(`suite ${suite.name} marks ${targets.length} metrics optimise (${targets.join(", ")}); at most one declared metric is the optimisation target`);
+  const declared = declaredMetrics(suite.metrics);
+  const instrumentMetrics = declared.some((n) => parseDeclaredMetric(n)?.owner === "instrument")
+    ? declaredInstrumentMetricsOf((await loadInstruments(path.join(root, "registry"))).instruments)
+    : undefined;
   const out: DeclaredGrader[] = [];
-  for (const name of declaredMetrics(suite.metrics)) {
+  for (const name of declared) {
     const parsed = parseDeclaredMetric(name)!;
-    if (parsed.owner !== "workload") throw new Error(`suite ${suite.name} pre-registers "${name}", an instrument's metric; the instrument record kind does not exist yet`);
-    const workload = await loadWorkloadFor(parsed.id, root);
-    const declaration = (workload.metrics ?? []).find((m) => m.name === name);
-    if (!declaration) throw new Error(`suite ${suite.name} pre-registers "${name}", which workload "${parsed.id}" does not declare`);
+    let declaration;
+    if (parsed.owner === "instrument") {
+      const entry = instrumentMetrics?.get(name);
+      if (!entry) throw new Error(`suite ${suite.name} pre-registers "${name}", an instrument's metric, and no instrument record declares it`);
+      declaration = entry.declaration;
+    } else {
+      const workload = await loadWorkloadFor(parsed.id, root);
+      declaration = (workload.metrics ?? []).find((m) => m.name === name);
+      if (!declaration) throw new Error(`suite ${suite.name} pre-registers "${name}", which workload "${parsed.id}" does not declare`);
+    }
     const file = await graderFile(root, declaration.grader.argv);
     if (!file) throw new Error(`metric "${name}" declares the grader \`${declaration.grader.argv.join(" ")}\`, and no argument of it is a file under the definition`);
     out.push({ declaration, file });

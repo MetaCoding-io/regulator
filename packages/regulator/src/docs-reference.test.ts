@@ -13,7 +13,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import test from "node:test";
 import {
-  CapabilityProfileSchema, EvalReportSchema, EvalSuiteSchema, IntelligencePolicySchema, InteractionPolicySchema, PolicyDefinitionSchema,
+  CapabilityProfileSchema, EvalReportSchema, EvalSuiteSchema, InstrumentRecordSchema, IntelligencePolicySchema, InteractionPolicySchema, PolicyDefinitionSchema,
   RecoveryPolicySchema, RegulatorRecordSchema, ResultReportSchema, RoutingPolicySchema, WorkContractSchema, WorkloadDefinitionSchema,
 } from "@metacoding.io/regulator-protocol";
 
@@ -60,6 +60,7 @@ const SECTIONS: { heading: string; schemas: { name: string; schema: unknown; dep
   { heading: "Work contracts", schemas: [{ name: "WorkContractSchema", schema: WorkContractSchema, depth: 1 }, { name: "ResultReportSchema", schema: ResultReportSchema, depth: 1 }] },
   { heading: "Eval suites", schemas: [{ name: "EvalSuiteSchema", schema: EvalSuiteSchema, depth: 1 }, { name: "EvalReportSchema", schema: EvalReportSchema, depth: 0 }] },
   { heading: "Registry records", schemas: [{ name: "RegulatorRecordSchema", schema: RegulatorRecordSchema, depth: 1 }] },
+  { heading: "Instrument records", schemas: [{ name: "InstrumentRecordSchema", schema: InstrumentRecordSchema, depth: 1 }] },
 ];
 
 test("every field a definition schema declares is named in its section of the definition reference", async () => {

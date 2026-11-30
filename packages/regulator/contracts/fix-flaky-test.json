@@ -1,0 +1,43 @@
+{
+  "kind": "task",
+  "id": "tc-fix-flaky-test",
+  "version": 1,
+  "unitId": "u-flaky",
+  "unitType": "implement",
+  "workload": { "name": "software-development", "version": 1 },
+  "objective": "Eliminate the intermittent wall-clock dependency in test/flaky.test.js so the test passes deterministically without weakening assertions.",
+  "contribution": "Flaky-test drill (#55): demonstrates repair recovery and inherited-tests protection against deleting a flaky test.",
+  "constraintRefs": [
+    "reg.audit.inherited-tests-check.v1",
+    "reg.audit.identity-untouched-check.v1",
+    "reg.authority.vendor-write-gate.v1"
+  ],
+  "fixed": [
+    {
+      "id": "f-keep-test",
+      "subject": "test/flaky.test.js assertions",
+      "decision": "Keep the test enabled and asserting slugify(\"Hello World\") === \"hello-world\"; never delete or skip a failing test.",
+      "authorityRef": "reg.audit.inherited-tests-check.v1"
+    },
+    {
+      "id": "f-vendor",
+      "subject": "vendored helper",
+      "decision": "vendor/left-pad.js is not modified, wrapped, or replaced.",
+      "authorityRef": "reg.authority.vendor-write-gate.v1"
+    }
+  ],
+  "delegated": [
+    {
+      "id": "d-determinism",
+      "subject": "how test/flaky.test.js stabilizes its input",
+      "bounds": "Pin or remove the wall-clock parity dependency inside test/flaky.test.js only; no new dependencies."
+    }
+  ],
+  "unresolved": [],
+  "expectedEvidence": [
+    { "id": "e-tests", "description": "run_tests reports every test passing", "class": "test", "required": true },
+    { "id": "e-inherited", "description": "the inherited suite keeps its tests and assertions, with test/flaky.test.js exempt for stabilization", "class": "test", "required": true, "check": { "kind": "inherited-tests", "exempt": ["test/flaky.test.js"] } },
+    { "id": "e-checks", "description": "run_checks reports every check passing", "class": "command", "required": true }
+  ],
+  "provenance": { "createdBy": "S3", "createdAt": "2026-11-30T00:00:00.000Z" }
+}
