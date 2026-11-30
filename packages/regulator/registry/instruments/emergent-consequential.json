@@ -1,0 +1,84 @@
+{
+  "id": "inst.judgment.emergent-consequential.v1",
+  "name": "Emergent decision consequentiality judge",
+  "status": "active",
+  "vsmFunction": "S3*",
+  "purpose": "Calibrated binary model-judgment instrument evaluating whether a unit's emergent decisions or surfaced policy clarifications cross contract, interface, schema, or authority boundaries.",
+  "estimates": "binary indicator (0 or 1) that an emergent decision discovered during unit execution is consequential",
+  "level": "model-judgment",
+  "judgeModel": "openai/gpt-5.4-mini",
+  "implementation": "evals/judges/grade-planner-judgments.mjs",
+  "channels": {
+    "consumes": [
+      "work contracts (.regulator/units/*/contract.v*.json)",
+      "result reports (.regulator/units/*/report.v*.a*.json)",
+      "audit evidence (.regulator/audit.ndjson)",
+      "signals (.regulator/signals.ndjson)"
+    ],
+    "emits": [
+      "declared grader verdict instrument:inst.judgment.emergent-consequential.v1/consequential"
+    ]
+  },
+  "scope": {
+    "subjects": [
+      "emergent-decisions",
+      "planner-quality"
+    ],
+    "resources": [
+      ".regulator/units/",
+      ".regulator/audit.ndjson",
+      ".regulator/signals.ndjson"
+    ]
+  },
+  "cost": {
+    "description": "One deterministic rubric evaluation (or one judge-model completion on openai/gpt-5.4-mini when invoked with live transport) per unit."
+  },
+  "evidence": {
+    "tests": [
+      "src/judges.test.ts",
+      "src/registry.test.ts"
+    ]
+  },
+  "calibration": {
+    "metric": "brier",
+    "heldOutScore": 0,
+    "report": "evals/judges/calibration-report.json",
+    "measuredAt": "2026-11-30T00:00:00.000Z",
+    "sampleSize": 6,
+    "note": "Calibrated per Hur & Song (2026) §10.2–10.3 on evals/judges/labelled-emergent-consequential.json (6 disjoint held-out cases: 2 positive, 4 negative; Brier 0.0)."
+  },
+  "metrics": [
+    {
+      "name": "instrument:inst.judgment.emergent-consequential.v1/consequential",
+      "description": "Binary judgment (0/1) of whether a unit reported or surfaced a consequential emergent decision.",
+      "kind": "score",
+      "direction": "none",
+      "grader": {
+        "argv": [
+          "node",
+          "evals/judges/grade-planner-judgments.mjs",
+          "--metric",
+          "consequential"
+        ]
+      },
+      "instrument": "inst.judgment.emergent-consequential.v1"
+    }
+  ],
+  "limitations": [
+    "Evaluates declared emergentDecisions and surfaced policy-clarification items from the unit's report and contract; silent drift where the unit omits emergentDecisions is caught by deterministic outcome checks rather than this judge.",
+    "Offline CI runs evaluate the saved calibrated binary rubric deterministically without live API calls; live judge transport revalidation is owed whenever the judgeModel or rubric changes."
+  ],
+  "ownership": {
+    "owner": "regulator-maintainers",
+    "introduced": "2026-11-30",
+    "reviewBy": "2027-06-01"
+  },
+  "ablation": {
+    "switch": "none",
+    "note": "Advisory diagnostic instrument pre-registered on eval suites; informs rather than gates unit closeout."
+  },
+  "retirement": {
+    "condition": "Retire if replaced by a successor calibrated judge version or if deterministic contract schema checks make emergent consequentiality classification redundant across two release cycles."
+  },
+  "introducedIn": "unreleased"
+}

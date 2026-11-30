@@ -33,7 +33,7 @@ import { identityContextBudget, identityMaxChars, readIdentity, type IdentitySet
 import { readOnlyViolations, withDeclaredEffects } from "./effects.js";
 import { declaredInstrumentMetricsOf, declaredMetricsOf, graderFile, instrumentHeldOutScore } from "./metrics.js";
 import { loadInstruments } from "./registry.js";
-import { namedRoute, routeNames } from "./policy.js";
+import { namedRoute, routeFor, routeNames } from "./policy.js";
 import { isReadOnlyProfile } from "./profiles.js";
 import { checkCommandRunner, commandRunnerShapeHints } from "./runners.js";
 import { checkIntelligencePolicy } from "./sensors.js";
@@ -271,6 +271,7 @@ export async function checkDefinition(dir: string): Promise<CheckedDefinition> {
       const loadedInstruments = await loadInstruments(path.join(dir, "registry"));
       const instrumentMetrics = declaredInstrumentMetricsOf(loadedInstruments.instruments);
       const registered = new Set<string>();
+      const judgedInstruments: Array<{ metric: string; id: string; judgeModel: string }> = [];
       for (const name of metricNames(value.metrics)) {
         if (registered.has(name)) problem(`evals/${file}`, `pre-registers "${name}" twice`);
         registered.add(name);
@@ -278,6 +279,7 @@ export async function checkDefinition(dir: string): Promise<CheckedDefinition> {
         if (instrumentMetrics.has(name)) {
           const entry = instrumentMetrics.get(name)!;
           if (entry.instrument.calibration?.heldOutScore === undefined) problem(`evals/${file}`, `pre-registers "${name}", whose instrument "${entry.instrument.id}" carries no held-out calibration score`);
+          if (entry.instrument.judgeModel) judgedInstruments.push({ metric: name, id: entry.instrument.id, judgeModel: entry.instrument.judgeModel });
           continue;
         }
         const parsed = parseDeclaredMetric(name);
@@ -293,8 +295,51 @@ export async function checkDefinition(dir: string): Promise<CheckedDefinition> {
       const targets = optimisedMetrics(value.metrics);
       if (targets.length > 1) problem(`evals/${file}`, `marks ${targets.length} metrics optimise (${targets.join(", ")}): at most one declared metric is the optimisation target, and every other is reported only`);
       for (const target of targets) if (isBuiltInMetric(target)) problem(`evals/${file}`, `marks "${target}" optimise, but a built-in is reported only: only a declared metric may be the optimisation target`);
+      const taskRoutes: Array<{ unitType?: string; workload?: string }> = [];
       for (const task of value.tasks) {
-        try { await readFile(path.join(dir, task)); } catch { problem(`evals/${file}`, `task "${task}" does not exist`); }
+        let raw: string;
+        try { raw = await readFile(path.join(dir, task), "utf8"); } catch { problem(`evals/${file}`, `task "${task}" does not exist`); continue; }
+        try {
+          const parsedTask = JSON.parse(raw) as { unitType?: unknown; workload?: { name?: unknown } };
+          taskRoutes.push({
+            ...(typeof parsedTask?.unitType === "string" ? { unitType: parsedTask.unitType } : {}),
+            ...(typeof parsedTask?.workload?.name === "string" ? { workload: parsedTask.workload.name } : {}),
+          });
+        } catch {
+          taskRoutes.push({});
+        }
+      }
+      // Lanham model-collusion rule (#49): a judge must not share the primary model of any task unitType or arm route it evaluates.
+      if (judgedInstruments.length && out.policies.length) {
+        const hasDefaultArm = value.arms.some((a) => !a.route);
+        for (const { metric, id, judgeModel } of judgedInstruments) {
+          const seen = new Set<string>();
+          if (hasDefaultArm) {
+            for (const { unitType, workload } of taskRoutes) {
+              const policy = (workload ? out.policies.find((p) => p.name === workload) : undefined) ?? defaultPolicy;
+              if (!policy) continue;
+              const primary = unitType ? routeFor(policy, unitType).primary : policy.models.default.primary;
+              if (primary === judgeModel) {
+                const key = `unit:${policy.name}:${unitType ?? "default"}:${primary}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                problem(`evals/${file}`, `pre-registers "${metric}" (instrument "${id}") with judgeModel "${judgeModel}", which collides with primary model "${primary}" for ${unitType ? `unitType "${unitType}"` : "default route"} in policy "${policy.name}": Lanham model-collusion rule forbids judging a unit with its own primary model (#49)`);
+              }
+            }
+          }
+          for (const arm of value.arms) {
+            if (!arm.route) continue;
+            for (const policy of out.policies) {
+              const route = namedRoute(policy, arm.route);
+              if (route && route.primary === judgeModel) {
+                const key = `arm:${arm.name}:${policy.name}:${arm.route}:${route.primary}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                problem(`evals/${file}`, `pre-registers "${metric}" (instrument "${id}") with judgeModel "${judgeModel}", which collides with arm "${arm.name}" route "${arm.route}" primary model "${route.primary}" in policy "${policy.name}": Lanham model-collusion rule forbids judging a unit with its own primary model (#49)`);
+              }
+            }
+          }
+        }
       }
       try { await readdir(path.join(dir, value.fixture)); } catch { problem(`evals/${file}`, `fixture "${value.fixture}" does not exist`); }
     } catch (error) {

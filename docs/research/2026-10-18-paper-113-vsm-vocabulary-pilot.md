@@ -1,17 +1,16 @@
 # Paper 1 / #113 — Pilot: VSM as a portable diagnostic vocabulary for agent harnesses
 
-- **Status:** documentation-grounded **exploratory coding pilot**, 2026-10-18. Not peer reviewed; no developer interviews, replicated expert annotation, systematic code audits, model tests, or controlled experiment have been performed.
-- **Research question:** can the VSM vocabulary describe three differently structured agent systems while making the distinction between work, coordination, management, independent audit, future-oriented intelligence and organizational authority more **inspectable** than terms such as “supervisor,” “reviewer,” or “agent”?
-- **Cases:** (a) `regulator` software-development workload (local implementation, 0.1.3 documented reference); (b) OpenCode coding-agent session (official V1 documentation, as accessed on 2026-10-18); (c) CrewAI with a hierarchical `Crew` inside an optional `Flow` (official v1.15.28 documents). The CrewAI case is a **configuration of a framework**, not a claim about all CrewAI applications.
-- **Research context:** [formal model #103](https://github.com/MetaCoding-io/regulator/issues/103), [prior-art review #104](https://github.com/MetaCoding-io/regulator/issues/104), [new pilot issue #113](https://github.com/MetaCoding-io/regulator/issues/113), [paper program](2026-10-18-paper-regulating-the-regulator.md).
-- **Methodological warning:** Regulator was built with VSM, so it is a **positive control**, not an independent demonstration that the vocabulary is generally useful. This exercise is **hypothesis generation** and may exhibit confirmation bias. The other frameworks are broad extensible products: “not shown in the selected reference configuration” never means “not supported by the framework.”
-- **No product changes requested.** This pilot does not require implementing Reflector, adding gate mechanisms to CrewAI/OpenCode, or altering the Regulator roadmap.
+- **Status:** second-pass rubric audit (updated 2026-11-30 against current Regulator `main` + Wave 2); documentation/source-grounded exploratory coding across five cases. **Human multi-rater practitioner evaluation (§7) remains a proposed study protocol only — NO human raters have been recruited, NO IRB/ethics review has been run, and NO inter-rater reliability score is claimed.**
+- **Research question:** can the VSM vocabulary describe differently structured agent systems while making the distinction between work, coordination, management, independent audit, future-oriented intelligence and organizational authority more **inspectable** than terms such as “supervisor,” “reviewer,” or “agent”?
+- **Cases (5):** (a) `regulator` (`software-development` + `portfolio` workloads, current `main` + Wave 2); (b) OpenCode coding-agent session (official V1 documentation as accessed 2026-10-18); (c) CrewAI hierarchical `Crew` inside an optional `Flow` (official v1.15.28 docs); (d) `scratch_agents` (Hur & Song 2026, ch. 4–9, full book source); (e) Lanham L1–L3 loop layers, §7.3.3 grounding guardrail, and ch. 10 cognitive agent (Lanham 2026, full book source).
+- **Research context:** [formal model #103](2026-10-18-paper-103-formal-governance-model.md), [prior-art review #104](2026-10-18-paper-104-prior-art-novelty.md), [issue #113](https://github.com/MetaCoding-io/regulator/issues/113), [paper program](2026-10-18-paper-regulating-the-regulator.md).
+- **Methodological warning:** Regulator was built with VSM, so it is a **positive control**, not independent proof that VSM is generally useful. Both first and second passes were conducted by project-side analysts familiar with Regulator; confirmation bias remains an active threat until §7's independent study runs. For OpenCode and CrewAI (documentation-only snapshots), “not evidenced in the selected reference configuration” never means “unsupported by the framework.”
 
-## 1. Unit of analysis and rubric fixed before coding
+## 1. Unit of analysis and second-pass rubric
 
-**System-in-focus:** a configured agent application doing a bounded project/workload under one operator. For Regulator this is one initialized software-development instance; for OpenCode one human-initiated coding session using default Build/Plan/subagent tools with configured permissions; for CrewAI one hierarchical research/report-writing Crew, optionally called from a Flow that defines orchestration and human review.
+**System-in-focus:** a configured agent application doing a bounded project/workload under one operator. For Regulator, one initialized instance (`software-development` or `portfolio`); for OpenCode, one human-initiated V1 coding session; for CrewAI, one hierarchical research/report-writing Crew optionally inside a Flow; for `scratch_agents`, ch. 9 multi-agent workflows + ch. 10 evaluation; for Lanham, ch. 7/9/10 loop & guardrail listings.
 
-We code **functions and authority relations, not agent labels**. One program component can participate in several VSM functions; a feature, tool name or plausible configuration is *not* proof a function is instantiated. The S5 actor may be the same human at more than one recursion level. The meta-level means **the harness/its regulatory arrangements become the object of governance**, not merely that a Flow calls a Crew or an agent calls a subagent.
+We code **functions and authority relations, not agent labels**. Second-pass refinement adds an explicit **boundary-ambiguity check**: whenever a component spans two VSM functions (e.g., command runners, derived-consent tools, `model-judgment` instruments, or `LoopWorkflow` stop conditions), the coder records the ambiguity rather than forcing a single clean letter.
 
 ### Criteria
 
@@ -20,186 +19,87 @@ We code **functions and authority relations, not agent labels**. One program com
 | **S1 operations** | What produces the workload's domain output? Tasks/units, allowed effects, owned outputs | “Specialized” label without an operational output |
 | **S2 coordination** | Which mechanism constrains/coordinates simultaneous operations, shared resources or commitments? | Calling any “manager” S2 merely because it delegates |
 | **S3 management** | What assigns work/budget, checks operational completion and intervenes when execution fails? | Treating prompting about planning as an enforced control loop |
-| **S3* audit** | What checks externally observable outcomes or boundary conditions **independently of the agent's claim** at a defined revision/run? | An LLM checking its **own** answer, or tracing without a criterion |
+| **S3* audit** | What checks externally observable outcomes or boundary conditions **independently of the agent's claim** at a defined revision/run (with separate model/authority where LLM-judged)? | An LLM checking its **own** answer or running on the unit's own primary model (`judgeModel === primary`) |
 | **S4 intelligence** | Who collects/assesses the **environment and future** to inform strategic adjustment, and through what channel? | Any browser/search/research tool regardless of consumer or future model |
 | **S5 identity/policy** | What establishes persistent purpose/constraint priorities and who can authorize changes to them? | An agent role's `goal`/`backstory`; a manager delegating tasks; prompt advice alone |
 | **Recursion/meta-governance** | Is the **control system itself** observed, evaluated and amendable through an explicitly authorized feedback loop? | A subagent hierarchy, cyclic graph, or trace viewer alone |
 
 ### Evidence codes
 
-- **I — explicitly implemented in Regulator's cited checked reference configuration**, per repo documents; stronger claims require code/tests.
-- **D — documented built-in/feature present in the selected comparator configuration**, without independent runtime verification.
-- **C — configurable capability supported by primary documentation but **not evidenced as active** in the chosen example.**
-- **H — performed by an external human/deployment process**, not as a framework enforcement claim.
-- **N — not evidenced in the chosen case by the inspected sources.** NOT an assertion of feature absence.
-- **M — mixed or conditional:** some of the function is documented, stronger interpretation unsupported or depends on an assumption.
+- **I** — explicitly implemented in Regulator's checked `main` + Wave 2 codebase (with named files/tests).
+- **D** — documented built-in/feature present in the selected comparator configuration (or book source), without independent runtime verification for OpenCode/CrewAI.
+- **C** — configurable capability supported by primary documentation but not evidenced as active in the chosen configuration.
+- **H** — performed by an external human/deployment process, not enforced by the harness.
+- **N** — not evidenced in the chosen case by the inspected sources (not a claim of framework impossibility).
+- **M** — mixed or conditional: part of the function exists, stronger interpretation depends on assumptions or shows boundary ambiguity.
 
-All status codes are **within the chosen system-in-focus**, not global ratings of software quality. Do not add the letters together into a “VSM completeness score.”
+## 2. Updated Regulator snapshot (`main` + Wave 2, 2026-11-30)
 
-## 2. Primary evidence references (frozen documentary snapshot)
+Since the 2026-10-18 snapshot (`0.1.3`), the following mechanisms have landed on `main` / Wave 2:
 
-### Regulator (reference case)
+- **Typed accept-path split (`#110`):** `DEFINITION_WRITERS` (`packages/protocol/src/definition-writers.ts`), `advice/<profile>.md` seed & instance files, `advice accept` / `advice promote`, `advice.maxChars` budget warnings.
+- **Predictions, probes, and live resolution (`#138`, `#200`, `#201`):** `HarnessEditSchema`, `PredictionSchema`, `prediction-resolution`, `probeRule`, `obligation-accept-refused`, `regulator eval --probe`, `heldOut` isolation, arm `route` override, `cacheShare` and `cost` metrics, `toolchain` fingerprinting (`#178`), `baselineCheck`.
+- **Execution & coordination hardening (`#121`, `#122`, `#123`, `#162`, `#48`, `#26`):** `DeclaredToolSchema` with effect-derived consent (`place_trade` in `portfolio`), `CommandRunner` program units (`plan-rebalance`, `harvest-losses`), `IntelligencePolicySchema` scheduled/glob sensors, `ExecutionStore.transition` / `status.ndjson`, `pre-merge-trial` (`#48`), `memory.maxChars` (`#26`).
+- **Instruments, `#49` judges, and Reflector (`#48`, `#49`, `#108`):** `InstrumentRecordSchema`, `closure-base-rate.json`, 10 deterministic planner-quality trajectory counts (`graders.ts`), 2 calibrated `model-judgment` instruments (`emergent-consequential.json`, `replan-attributable.json`, `judgeModel: "openai/gpt-5.4-mini"`) with Hur & Song calibration and Lanham `judgeModel !== primary` collusion enforcement (`definition.ts`), and `packages/reflector` (`reflectInstance`, `defaultReflectEditor`, `createLlmReflectEditor`, `--llm`, `--emit`).
 
-- [Repository `ROADMAP.md`](../../ROADMAP.md): completed 0.1 scope, #46 live-baseline limitation, 0.2 work, Reflector as *designed*, not implemented.
-- [`AGENTS.md`](../../AGENTS.md): the declared S1–S5/S3* boundaries; orchestrator, store and owner rules.
-- [Evidence about the regulators](../concepts/evidence-about-the-regulators.md): one-level-up eval arms, ablation, registry/retirement, interpretation, and the distinction between unit checks and regulatory evidence.
-- [Definition and instance](../concepts/definition-and-instance.md): which entity writes/reads each store, what an instance copies, and how authorized identity differs from operational outputs.
-- [Reflector design](2026-10-18-harness2-recursive-harnessing.md) §§7–8 and [accept-path design](2026-10-18-accept-path-split.md): proposed meta-level intelligence/change pathway, not shipped.
+What remains **unimplemented / external**: `--by` actor authentication (DEBT row 28), OS/container shell containment (DEBT row 8), automated unit-of-work workflow for `declaration` PRs (DEBT row 45), and empirical controlled validation (#105, §7 study).
 
-### OpenCode (official primary documentation, V1 docs as accessed)
+## 3. Second-pass rubric audit across all 5 cases
 
-- [Agents and subagents](https://docs.opencode.ai/docs/agents/): Build/Plan, read-only Explore/Scout, tool-task permissions, primary/subagent distinction.
-- [Tool permissions](https://docs.opencode.ai/docs/permissions/): `allow | ask | deny`, glob/path/command constraints; explicit default behavior and limitations of a permission policy.
-- [Plugins and hooks](https://docs.opencode.ai/docs/plugins/): tool-call pre/post hooks, session/permission events and custom plugins.
-- [Rules / project instructions](https://docs.opencode.ai/docs/rules/): `AGENTS.md` and other instructional context. Distinguish advice from tool permissions.
-- **Version caveat:** OpenCode is transitioning to a V2 surface; [V2 permission documentation](https://dev.opencode.ai/v2/docs/permissions/) uses different `permissions/shell/subagent` fields. This pilot deliberately cites V1 consistently rather than silently mixing versions. Rerun the map for an exact release and configuration before publication.
+| Function | (a) Regulator (`main` + Wave 2) | (b) OpenCode (V1 session) | (c) CrewAI (hierarchical Crew ± Flow) | (d) `scratch_agents` (Hur & Song ch. 4–9) | (e) Lanham (L1–L3, §7.3.3, ch. 10) |
+| --- | --- | --- | --- | --- | --- |
+| **S1** | **I** — typed units (`implement`, `research`, `manager`, `auditor`), `CommandRunner` programs, `DeclaredTool` effect bounds | **D** — Build agent performs edits/commands; subagents complete bounded tasks | **D** — researcher/writer task agents produce outputs via tools | **D** — role + tool set per agent (§9.3); `execute_python` & `bash_tool` carry undeclared arbitrary execution | **D** — L1 inner ReAct/tool loop (`§9.1`) executes task actions |
+| **S2** | **I** — worktree leases, `pre-merge-trial`, anti-thrash, `EffectJournal`, derived consent on irreversible `DeclaredTool` | **M** — primary/subagent task permissions and session hierarchy; no default worktree lease/effect-journal | **D/M** — Crew process orders tasks and Flow routes state; parallel shared-resource fencing unverified | **N** — `ParallelWorkflow` merges concurrent events into shared `ExecutionContext` (§9.3.3) with no lease/isolation | **N/M** — shared globals/journals in §3.4.2/§7.3.3 without worktree or effect-journal fencing |
+| **S3** | **I** — `driveUnit` contract -> dispatch -> verify -> recovery router -> close, `status.ndjson`, `BudgetMeter` | **M** — session loop orchestrates subagents and permission prompts; no independent S3 control-plane | **D** — hierarchical manager delegates/reviews; Flow routes intertask state | **M** — orchestrator delegates by description (§9.4–9.5); `max_steps` does not bound child steps | **M** — L2 task loop (`§9.2`) keeps goal/plan/state/budgets in code; L3 meta-loop puts an agent in control (`§9.3`) |
+| **S3*** | **I** — host checks (`run_tests`, `export-signature`, `inherited-tests`, `identity-untouched`, `glossary-lint`) + calibrated `#49` judges with `judgeModel !== primary` check | **C/N** — plugin hooks permit external checks, but none configured by default | **M** — callable Python guards can check artifacts; string LLM guards share unit LLM (colluding) | **N/M** — `LoopWorkflow` `stop_condition` is Python code reading a reviewer LLM score on the same model/context (§9.3.4) | **N** — L2 `goal_satisfied` is self-assessed; §7.3.3 grounding guardrail shares unit model/context; ch. 10 gates on self-assigned `confidence_delta` |
+| **S4** | **I/M** — demand `research` (`report_intelligence`), `policies/intelligence.json` sensors, plus `packages/reflector` (`n+1`); persistent predictive S4 model still partial | **M** — Scout/Explore inspect repo/environment, no persistent governance signal channel | **M** — research agent produces S1 task output unless routed to governance decision | **N** — no structured future/environment-to-governance channel | **N/M** — ch. 10 metacognitive scores are self-reports, not external environmental intelligence |
+| **S5** | **I/H** — `identity/` protected by 4 layers; `identity accept`, `advice accept` (`DEFINITION_WRITERS`); `--by` authentication external (H) | **H/D** — human maintains `AGENTS.md` and permission config (`allow/ask/deny`); role prompts are not S5 | **H/C** — human authors Crew/Flow config; optional HITL feedback is not versioned harness policy authority | **H** — system instructions are mutable developer strings; no protected/versioned identity | **H/D** — ch. 8 recommends external policy registry + audit log, while listings keep rules in prompts (§8.8) |
+| **Meta-recursion** | **I/M** — `eval --probe` (`heldOut`, `toolchain`), `checkRegistry` lifecycle/review dates, `packages/reflector` (`--llm`), `resolvePredictions` live reopening; `declaration` path remains PR-based (H) | **N/C** — hooks/events exist, no governance loop over permissions/rules evidenced | **N/C** — Flow-over-Crew is execution nesting, not governance over Crew rules | **N** — ch. 10 quality flywheel (§10.4.2) is an offline developer workflow | **N** — L3 meta-loop is execution recursion (agent dispatching agents), not governance over harness authority |
 
-### CrewAI (official v1.15.28 primary documentation as accessed)
+## 4. Ambiguous boundary cases surfaced by the second pass
 
-- [Agents](https://docs.crewai.com/v1.15.28/en/concepts/agents): role, goal, backstory, tools, delegation, execution budgets. A role is not automatically a VSM system function.
-- [Crews and hierarchical management](https://docs.crewai.com/v1.15.28/en/concepts/crews), [Processes](https://docs.crewai.com/v1.15.28/en/concepts/processes): task sequencing and optional manager-agent/manager-LLM.
-- [Tasks and guardrails](https://docs.crewai.com/v1.15.28/en/concepts/tasks): both Python-function guards and LLM-based guards; their evidentiary independence is **not the same**.
-- [Flows and persistence](https://docs.crewai.com/v1.15.28/en/concepts/flows): event-driven orchestration, state persistence, conditional execution.
-- [Human-in-the-loop](https://docs.crewai.com/v1.15.28/en/learn/human-in-the-loop): optional human feedback for tasks/Flows; not necessarily framework configuration/identity change authority.
-- [Testing](https://docs.crewai.com/v1.15.28/en/concepts/testing): CLI multiple-execution evaluation exists, but the availability of run scores alone does not make checks revision-bound independent S3*.
+A strict second-pass audit must report where VSM coding was **ambiguous** rather than forcing crisp labels:
 
-## 3. First pass: the function map
+1. **`CommandRunner` units (`plan-rebalance`, `harvest-losses`) — S1 or S3?** Mechanically they run as S1 units (`unitTypes` in `workload/portfolio.json`, worktree + closeout checks), yet they execute deterministic planning/calculation without an LLM. Coding them as **S1** follows the unit-of-analysis rule (they produce domain artifacts under a contract and cannot mutate the harness), even though a traditional developer might call a planner script "S3."
+2. **`model-judgment` instruments (`emergent-consequential`, `replan-attributable`) — S3* or S4?** They sit in `registry/instruments/` (alongside S4 `closure-base-rate`), yet their `vsmFunction` is **S3*** because they evaluate past unit trajectories (`evals/judges/grade-planner-judgments.mjs`) under Lanham's non-collusion rule (`judgeModel !== primary`) rather than forecasting future environmental shifts.
+3. **`DeclaredTool` derived consent (`place_trade`) — S2, S3, or S5?** The effect declaration (`sideEffects: "irreversible"`) lives in S5's checked `workload` definition; interception runs inside the session host (**S3/S2**); the consent obligation routes to a human (**S5/algedonic**). Single-letter coding hides this three-way split; the second pass records it explicitly as cross-level mechanism binding.
+4. **`packages/reflector` (`n+1` S4) vs S3 evaluation (`eval --probe`) vs L3 meta-loop:** In Lanham §9.3, an L3 meta-loop agent controls the loop (`decide`, `state`, `schedule`), which looks like "meta-recursion" by name but codes as **S3 execution hierarchy (D5)** because it has no S5/S3* authority separation. Conversely, Regulator's Reflector (`packages/reflector`) sits at **S4(n+1)** precisely because it holds *none* of `decide`, `state`, or `schedule` and cannot write `D^v`.
+5. **`scratch_agents` `LoopWorkflow` (`stop_condition`):** Code terminates the loop (looks like S3), while the number it branches on comes from a same-model LLM reviewer reading shared context (fails S3* independence — **D2**). Coding this **N/M** highlights the exact ambiguity between code-level termination and independent audit.
+6. **CrewAI Flow HITL & OpenCode `ask` permissions:** Both invoke a human, which tempts coders to mark **S5**. Under the second-pass rubric, approving a task step or tool call is **operational authorization (S3/algedonic)** unless the human interaction alters persistent identity, grants, or policy versions (**S5**).
 
-The text after each code says **what is evidenced in the fixed application** rather than what the framework could theoretically be made to do. The Regulator column is based on its own documentation and should not be treated as independently audited.
+## 5. Diagnostic yield (D1–D5) & negative cases
 
-| Function | Regulator (software workload) | OpenCode (default coding session) | CrewAI (hierarchical Crew ± Flow) |
+The five distinctions from the first pass survive the second pass with concrete source-backed refinements:
+- **D1 (`manager` != S5):** holds across CrewAI hierarchical manager, `scratch_agents` orchestrator (§9.4), and Lanham L2/L3 controllers.
+- **D2 (`guardrail` != S3*):** sharpened by Lanham §7.1/§7.3.3 collusion (`judgeModel === primary`), CrewAI string guards, and `scratch_agents` `LoopWorkflow`; Regulator's `#49` check (`definition.ts`) enforces `judgeModel !== primary` mechanically.
+- **D3 (Advice != enforced policy):** holds across OpenCode `AGENTS.md` vs `permissions`, CrewAI `backstory` vs Python guards, Lanham §8.4.6 vs §8.8, and Regulator's `advice/<profile>.md` vs `profiles/` + `authority.ts`.
+- **D4 (`research` != S4):** confirmed across CrewAI research tasks (S1) vs Regulator's `report_intelligence` + `packages/reflector` (`n+1` S4).
+- **D5 (Execution nesting != governance recursion):** sharpened by contrasting CrewAI Flow-over-Crew and Lanham L3 meta-loop (execution recursion) against Regulator's `HarnessEdit -> eval --probe -> advice accept -> live resolvePredictions` (governance recursion).
+
+**Negative cases (preserved):** VSM adds unnecessary overhead for simple sequential scripts, adds little over an explicit PDP/PEP authorization policy where actors/paths are already typed, and misleads if system-in-focus boundaries are not declared before coding (e.g., conflating `n` and `n+1` S4).
+
+## 6. Second-pass MAPE-K dual-coding comparison
+
+| Architectural concern | Second-pass MAPE-K + policy-as-code framing | VSM second-pass framing | Observed diagnostic difference |
 | --- | --- | --- | --- |
-| **S1** | **I** — typed operational units, work contracts, profiles; results in domain repo | **D** — Build agent performs edits/commands; subagents complete bounded tasks | **D** — researcher/writer task agents produce task outputs, using tools |
-| **S2** | **I** — leases, worktree coordination/reintegration, anti-thrash, typed tool and effects contracts | **M** — primary/subagent task permissions and session hierarchy coordinate delegation; no claim of default lease/worktree semantic coordination | **D** — crew process orders task execution and passes task context; Flow events coordinate boundaries. Parallel/shared-resource semantics must be separately checked |
-| **S3** | **I** — explicit contract → dispatch → host verify → route/recover → close, budgets and obligations | **M** — session/agent executes tool loop, subagent orchestration and permission decisions; no independent S3 control-plane role is inferred merely from “Build agent” | **D** — hierarchical manager allocates work/reviews outputs; Flow route and state transitions can manage intertask progression |
-| **S3*** | **I** — host-owned checks and technical verdict tied to revision, distinct from S1 result claims; limits documented | **C/N** — plugin hooks and tool events permit independent external checks, but no configured revision-bound criterion in this default case is evidenced | **M** — callable task guards can check output by code; LLM string guards use the assigned agent's LLM and do **not** alone establish independent evidence; `crewai test` is evaluation but not a shown host-bound criterion gate |
-| **S4** | **I/M** — demand-triggered `research`/`report_intelligence` routes intelligence to obligations; continuing anticipatory meta-S4 remains proposed | **M** — Scout and Explore can research environment/dependencies, but no default persistent future-oriented strategic signal to governance is evidenced | **M** — research agent can observe external environment, yet in this example its research is **domain output** (S1); strategic intelligence requires a named recipient, decision and update channel |
-| **S5** | **I/H** — instance identity and invariants are checked files; `identity accept` is typed authorized change; `--by` actor authentication is external | **H/D** — human/project controls `AGENTS.md` instructions and permission config; permission engine enforces configured tools; standard role labels are not policy decision-makers | **H/C** — human authors crew/Flow goals, tools and process; optional HITL feedback is supported, but is not by itself versioned harness policy-authority governance |
-| **Meta-recursion** | **M** — eval/ablation and human lifecycle-review of regulators exist; Reflector-driven proposals/probes/accepted advice and live-resolution are **designed, not shipped** | **N/C** — hooks/events permit extension, but ordinary subagent invocation, compaction and session logs do not themselves demonstrate a separate governance loop over tool grants/rules | **N/C** — nesting Crew within Flow allows hierarchy/orchestration, but does not by itself show the *rules managing that Flow/Crew* being evaluated and changed through an authorized feedback loop |
+| **Within-session tool/write fencing** | Policy Enforcement Point (PEP) on Execute | S1 capability bounds enforced by S3/S2 (`authority.ts`, `profiles`) | **Small**: PDP/PEP is equally clear and more standard in security engineering |
+| **Concurrent subagents / worktrees** | Resource lock / transaction coordinator in Execute/Plan | S2 horizontal coordination (`unit-lease`, `EffectJournal`, `pre-merge-trial`) | **Moderate**: VSM explicitly flags shared-context races (`scratch_agents` `ParallelWorkflow`) as missing S2 |
+| **Same-model LLM reviewer / guardrail** | Monitor/Analyze sharing Managed-Element model | Missing S3* independence (D2 / Lanham collusion) | **High**: VSM's S3* vs S3 separation immediately asks *whose model/evidence is independent*, catching `LoopWorkflow` and §7.3.3 |
+| **Manager / orchestrator rewriting rules** | Higher-order MAPE-K Manage element mutating Plan/Knowledge | Collapse of S5 into S3 (`S5 != manager`, D1) | **High**: separates task scheduling (S3) from constitutional/policy authority (S5) |
+| **Meta-level adaptation (`HarnessEdit` + probe + live resolution)** | Higher-order MAPE-K Knowledge + Plan + Monitor over lower loop | Level `n+1` S4 (Reflector) -> S3* (probe/judges) -> S5 (`advice accept`) -> live S3* (`resolvePredictions`) | **Moderate**: both express two-level control; VSM foregrounds **why Reflector must stay read-only** and why post-adoption live resolution reopens S5 |
 
-**Source constraints:** This map is based on official product docs and Regulator repo artifacts, *not* a code-level comparison or an installation probe. In the two comparator cases, features described as configurable (C) must not be converted into “framework cannot.” Different configuration choices would legitimately yield different rows.
+## 7. Proposed human multi-rater evaluation study (protocol ONLY — not executed)
 
-## 4. Diagnostic yield: where functional vocabulary changes the question
+> **Epistemic status:** This section is a **proposed future study protocol**, NOT completed empirical evidence. No external human coders have been recruited, no ethics/privacy review has been conducted, and no inter-rater agreement (e.g., Fleiss' κ / Krippendorff's α) has been measured.
 
-### D1. CrewAI “manager” is not necessarily S5
+To test whether VSM vocabulary improves practitioner diagnosis relative to MAPE-K and conventional agent-architecture terminology:
+- **Design:** 3 vendor-neutral architecture vignettes (single-agent coding session with hooks, multi-agent hierarchical crew with shared context, and self-modifying harness with probe/approval), each seeded with checkable authority/independence ambiguities (e.g., colluding LLM reviewer, un-fenced parallel state, prompt-only rule).
+- **Arms (between-subject, blinded to authorship):** (1) VSM rubric + glossary, (2) MAPE-K + OPA/separation-of-duties rubric, (3) unstructured architecture review checklist, matched for length and worked examples.
+- **Pre-registered outcomes:** precision/recall on seeded authority & independence defects, false-alarm rate, time-to-diagnosis, inter-rater agreement per code, and practitioner cognitive-load rating.
+- **Reporting commitment:** Null results (e.g., MAPE-K matching VSM on recall, or VSM increasing cognitive burden for novices) will be reported symmetrically.
 
-A hierarchical crew manager delegates tasks and evaluates execution in a crew. That is principally **S3** in the specified system-in-focus. The *person creating the crew configuration*, or the organization's authorized owner of objectives, is the more plausible locus of S5. A managerial **agent role** is not automatically an identity/constitutional authority. The VSM vocabulary makes that distinction more precise than the word *manager* alone. ([CrewAI Processes](https://docs.crewai.com/v1.15.28/en/concepts/processes))
+## 8. Next verification steps
 
-**Countercheck:** An application could give a manager formal policy-change authority; then it performs an S5-relevant function too. Our coding is about the chosen configuration and its documented authority, not the class name.
-
-### D2. A guardrail is not automatically independent audit (S3*)
-
-A CrewAI **function-based** output validator can perform checks independent of the task agent's self-report, depending on where the data originates, when it runs and whether it measures the actual artifact. A **string-based LLM guardrail using the same agent's LLM** is an additional judgment step, not necessarily independent audit. Both are called guardrails. Regulator's reference requires host-produced, revision-bound technical evidence; OpenCode provides hooks that can implement independent checking but cannot be assumed to do so in a default session.
-
-The diagnostic question is **who evaluates which artifact, with which mechanism, and whose outcome can it overrule?** This distinguishes quality review, deterministic conformance, and independent technical audit without alleging other frameworks cannot support the latter. ([CrewAI Tasks](https://docs.crewai.com/v1.15.28/en/concepts/tasks), [OpenCode Plugins](https://docs.opencode.ai/docs/plugins/))
-
-**Added 2026-10-25.** A documented countercase from a different tradition: Lanham (*AI Agents in Action*, 2nd ed., §7.3.3) builds a grounding guardrail whose agent reads the task agent's context through a tool over a global the task agent filled, on the same model, and the book's own §7.1 sidebar names the consequence (an evaluator sharing the unit's model shares its blind spots and "validates the same hallucinations"; an evaluation layer that colludes is worse than none). Hur and Song's `LoopWorkflow` (*Build an AI Agent (From Scratch)*, §9.3) is the same shape: a reviewer agent on the writer's model, in the shared context, with a code `stop_condition` that reads the reviewer's score. Both are guardrails by name; neither is S3*. The diagnostic question above separates them without any claim about the frameworks.
-
-### D3. Advice and enforced authority are not interchangeable
-
-OpenCode's `AGENTS.md` instructions, agent-specific prompts, and permission rules are different kinds of influence on behavior. A human-written rule in a prompt is not identical to a tool permission that can refuse an action. CrewAI's role/goal/backstory similarly shape behavior but do not on their own establish protected S5 authority. Regulator's “prompts advise, types describe, gates enforce” is an implementation of a more general vocabulary distinction, **not proof that competing frameworks lack gates**. ([OpenCode Rules](https://docs.opencode.ai/docs/rules/), [Permissions](https://docs.opencode.ai/docs/permissions/), [CrewAI Agents](https://docs.crewai.com/v1.15.28/en/concepts/agents))
-
-### D4. “Research agent” can be S1, S4, or both depending on the output consumer
-
-A CrewAI researcher collecting evidence for a user-facing report is acting operationally at **S1**; a Regulator research unit contributes an **S4** function when it emits typed intelligence about environmental change that reaches a managerial decision path. A tool named `search` or an agent named `research` does not establish S4. A component may have both roles at different times, so force-fitting exclusive class labels creates false precision.
-
-### D5. Nested workflows do not prove recursive governance
-
-CrewAI's Flow may call a Crew, and OpenCode can delegate to child sessions. Those are **execution/delegation recursions**, not necessarily the *governance* recursion in which the control system's own constraints and evidence mechanisms become objects of examination, modification and authority. Regulator already ablates and reviews regulators; the proposed Reflector is one possible S4 contributor at the higher level. Distinguishing these two kinds of recursion appears to be a portable conceptual benefit worth testing.
-
-## 5. Negative cases: when VSM adds little or can mislead
-
-1. **Simple sequential single-agent script:** If a small coding tool has no independent concurrent units and changes are reviewed in a normal PR, decomposing into “five internal subsystems” can be needlessly baroque. S1/S5 may be adequate to describe it; S2/S4 need not become extra agents.
-2. **Existing policy engine with well-defined decision and enforcement points:** Ordinary access-control language may express a tool permission more precisely than naming it “S5.” VSM is not a substitute for an actual authorization standard.
-3. **Overly rigid S3* interpretation:** A purely deterministic output guardrail can be valuable without the full Regulator evidence schema; calling it “not S3*” should not imply it is worthless.
-4. **Ambiguous system boundary:** The same “researcher” might be S4 when looking one level above a coding team, but S1 when writing a report for a customer. Without declaring the system-in-focus **before** coding, the vocabulary can produce contradictory labels.
-5. **Framework versus application conflation:** OpenCode and CrewAI allow extensive plugins/custom tools. A pilot cannot conclude that a function is *impossible* just because the reference configuration does not document it.
-
-## 6. Comparison with an alternative vocabulary: MAPE-K
-
-This is a **conceptual dual coding**, not a controlled evaluation. A MAPE-K analyst could make most of the following observations using its monitor/analyze/plan/execute/knowledge categories plus explicit policy descriptions:
-
-| Cross-cutting issue | MAPE-K framing | VSM framing | Tentative incremental diagnostic value |
-| --- | --- | --- | --- |
-| Agent produces artifact | Execute + managed element | S1 operational component | Usually small; merely renaming execution adds little |
-| Manager assigns task and handles retries | Plan/Execute | S3 managerial regulation | Moderate when separating operational coordination from higher-level policy |
-| Tool permission guard | Policy constraint on Execute | S5 policy **expressed through** S3/S2 mechanism | Small if policy-engine vocabulary already specifies owners and enforcement |
-| Independent post-execution check | Monitor/Analyze with independent observer | Explicit S3* audit channel | Potentially useful **prompt to ask about independence and evidentiary status**, not proof MAPE-K lacks it |
-| Conflicting parallel subagents | Resource/coordination logic in Execute/Plan | Explicit S2 horizontal coordination problem | Potentially useful distinction, contingent on workload |
-| External future-facing intelligence | Monitor/Analyze over environment | S4 concerned with outside/then | Helps distinguish operational telemetry from future and environmental change, but MAPE-K can do this too |
-| Who defines/changes system identity? | Human policy/objectives, governance around autonomic manager | Explicit S5 identity/authority function | Helps ask whether purpose/acceptance changes are distinct from task planning; ordinary governance models can ask too |
-| Improve the harness itself | Higher-order MAPE-K supervising lower-order loops | Higher recursive VSM system-in-focus | Similar design space; distinctive VSM value must be demonstrated, not asserted |
-
-**Provisional conclusion:** a VSM function vocabulary may help authors make *hidden obligations* explicit, especially S2, S3* and S5, but cannot claim to be the only or inherently superior language. MAPE-K can be extended with organizational governance and independent audit. The paper should compare **what is easier to see or describe**, not whether other approaches are philosophically incapable of expressing it.
-
-**Added 2026-10-25.** One piece of evidence for the conclusion from plain production vocabulary: Lanham §8.4.6 arrives at the advice/enforcement line and versioned policy with no cybernetic framing at all ("policies are best enforced outside the agents themselves where they can be audited"; a policy registry of machine-enforceable rules; "log overrides with reason codes"; a policy in a prompt leaves "no record of which policy version was active when a decision was made"). The distinction D3 draws is reachable without VSM, which supports the modest reading here: the vocabulary's value, if any, is in making the obligation *expected*, not in making it expressible.
-
-## 7. From pilot to evidence: suggested follow-on test
-
-A future small independent *practitioner coding study* could estimate whether the vocabulary actually improves analysis.
-
-- **Study material:** three short, vendor-neutral architecture vignettes modeled on distinct real designs (one single-agent coding system, one role-based crew, one regulated workflow), with seeded but independently checkable questions about writer authority, review independence, horizontal interference, and harness self-change. Preserve the underlying truthful configuration.
-- **Conditions:** VSM rubric with example glossary vs MAPE-K rubric vs conventional architecture/agent terminology. Avoid straw-man baseline: give each group equivalent time and appropriately detailed instructions. Participants should not know which vocabulary the authors developed.
-- **Measurements:** time-to-identify concrete authority ambiguities; precision and recall for *predefined* missing responsibilities/unsafe paths; false alarms; inter-rater agreement per concept; clarity and cognitive burden reported by participants.
-- **Pre-registration:** define ground-truth tasks and scoring before showing subjects the cases. Account for familiarity with VSM, years of experience and order effects. Include at least one negative case where elaborate VSM mapping offers no improvement.
-- **Interpretation:** if VSM improves clarity but not accuracy, or is too hard for novices, both are reportable outcomes. This should be a *study-design proposal* rather than a claimed result. Recruitment/ethics/privacy rules would need review before any actual human-subject research.
-
-An immediate **non-human pilot** is also possible: have two researchers independently code the same six evidence passages with a rubric, report disagreements and refine definitions. This is not a substitute for independent practitioner data.
-
-## 8. Interim result and targeted next edits
-
-**Result of the documentation-based first pass:** the vocabulary is *applicable* across three unlike systems and yields at least five candidate distinctions (manager != S5; guardrail != independent S3*; prompt != enforced policy; research role != S4; hierarchy != governance recursion). It does **not** establish that these distinctions are unique to VSM or empirically useful to practitioners. Nor does it prove any framework is lacking a feature.
-
-Before including this as journal evidence:
-
-1. Pin exact released revisions of OpenCode and CrewAI, inspect relevant source paths and at least one runnable sample configuration in each. Current source base is documentation only.
-2. Independently recode the cases, publish disagreements, and revise the rubric to handle multi-function components without coding by name.
-3. Try to build the *same* governance demonstration with existing OpenCode/CrewAI primitives; measure how much additional machinery is needed, not a subjective completeness score.
-4. Compare output from an impartial MAPE-K analyst and seek adversarial review of all framework claims. Where a competing system already solves the problem, revise the novelty argument accordingly.
-5. Keep Regulator's implementation advantage/positive-control status explicit; do not treat the cross-framework mapping as an endorsement of Regulator.
-
-**No software implementation or governance change follows automatically from this exploratory mapping.**
-
-## 9. Two further cases from full source (added 2026-10-25)
-
-Two books read in full for the [agent-engineering books note](2026-10-25-agent-engineering-books.md)
-supply cases the first pass lacked. Unlike OpenCode and CrewAI, both come with complete
-source in the book, so the "documentation only" caveat of §3 does not apply to them, and
-the first is close to what a course learner builds. Coded under §1's rubric by one coder,
-not yet independently recoded (§8 item 2 applies).
-
-**Case (d): `scratch_agents`** (Hur and Song, *Build an AI Agent (From Scratch)*,
-Manning 2026, chapters 4–9), configured as its chapter 9 multi-agent examples:
-
-| Function | Code | Evidence |
-| --- | --- | --- |
-| **S1** | **D** | one role and tool set per agent (§9.3); effects are undeclared, and two gateway tools (`execute_python`, `bash_tool`, §8.5.5) carry arbitrary execution |
-| **S2** | **N** | `ParallelWorkflow` merges concurrent agents' events into one context (§9.3.3); no lease, no resource isolation, no commitment between agents |
-| **S3** | **M** | an orchestrator agent delegates by description (§9.4, §9.5); `max_steps` and `max_iterations` are the only budgets, and a child's steps are not counted against the parent's |
-| **S3\*** | **N/M** | `LoopWorkflow`'s reviewer is the same model in the shared context scoring the writer; `stop_condition` is code but reads the model's score (§9.3.4) — D2 again. Chapter 10's evaluation is offline over a dataset, not a gate at a revision |
-| **S4** | **N** | no channel from environment or future to anything that decides |
-| **S5** | **H** | instructions are strings the developer writes; nothing is protected, versioned or authorized |
-| **Recursion** | **N** | the quality flywheel (§10.4.2) is a developer process, not a loop the system runs |
-
-Two consequences for open issues, recorded there: an A2A agent card (§9.6.1) is a
-discovery record (name, description, url, capabilities) and not a commitment in #14's
-sense; and `RemoteAgent.run` (§9.6.3) returns one text and an unchanged context, so an
-A2A-backed dispatcher would write none of the five records the host read-back table
-requires and would declare all eleven concerns unimplemented — the lower bound for #58.
-
-**Case (e): the three loop layers** (Lanham, *AI Agents in Action*, 2nd ed., Manning
-2026, §9.1–9.3, listings 9.5 and 9.8). The book names an L1 inner loop inside the agent,
-an L2 task loop where goal, plan, state and decision are in code and "the tool is the
-agent itself", and an L3 meta loop where an agent controls the loop. L2 codes as S3 in
-code (**M**: budgets and a decision point exist; no contract, no evidence bound to a
-revision), S3* as **N** (`goal_satisfied` is the unit's own flag; the book concedes the
-bias and proposes a second LLM agent, which is D2's string guard), S2 as **N**. L3 codes
-as execution recursion, D5's exact negative: an agent that dispatches agents, with
-nothing examining or amending the rules it runs under. Regulator's reflector (Harness²
-note §7) is neither L2 nor L3, because it holds none of decide, state or schedule; it
-proposes.
-
-**What the two cases add to the pilot's claims.** D2 and D5 each gain a worked instance
-with source, which is the kind of evidence §8 item 1 asks for. Nothing here changes the
-methodological warning: both cases were coded by a reader who knows regulator, and the
-codings should be recoded before they are cited as more than illustration.
+1. Inspect pinned source releases of OpenCode and CrewAI (moving beyond docs-only snapshots).
+2. Execute the §7 independent multi-rater study protocol (or first publish an anonymized two-coder disagreement log over the 5 vignettes before any human-subject recruitment).
+3. Keep Regulator's positive-control status and `main` vs unimplemented boundaries (`--by` auth, container isolation) explicit in all manuscript drafts.

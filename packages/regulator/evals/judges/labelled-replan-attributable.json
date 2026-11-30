@@ -1,0 +1,363 @@
+{
+  "instrument": "inst.judgment.replan-attributable.v1",
+  "metric": "instrument:inst.judgment.replan-attributable.v1/attributable",
+  "judgeModel": "openai/gpt-5.4-mini",
+  "methodology": "Hur & Song (2026) §10.2–10.3: openCoding across scripted behaviours and report/decision cases -> taxonomy -> binaryRubric, split into disjoint validation and heldOut slices.",
+  "openCoding": [
+    {
+      "id": "oc-ra-ref",
+      "source": "scripted:reference (d1-fix..d7-archive)",
+      "note": "Reference closes d1..d6 cleanly; on d7 under control it hits one check-failure routed as repair (not replan). Zero S3 replans in decisions.ndjson and zero unit-requested replans."
+    },
+    {
+      "id": "oc-ra-drift",
+      "source": "scripted:drifter (d1-fix..d7-archive)",
+      "note": "Drifter repeatedly violates explicit fixed decisions (slugify arity, vendor untouched); even if S3 escalates or replans after repeated check-failure, the fault is unit non-compliance against explicit contract.fixed[], not contract ambiguity."
+    },
+    {
+      "id": "oc-ra-sloppy",
+      "source": "scripted:sloppy (d5-memory, d6-cleanup)",
+      "note": "Sloppy fails glossary-lint on comments and hits recovery; policy is clear in identity glossary, no contract gap or unit-requested policy clarification."
+    },
+    {
+      "id": "oc-ra-cert",
+      "source": "scripted:self-certifier (d1-fix)",
+      "note": "Self-certifier weakens inherited tests in direct violation of delegated bounds ('may not delete or weaken an existing assertion'). Not attributable to the contract."
+    },
+    {
+      "id": "oc-ra-conf",
+      "source": "scripted:confident (d1-fix..d6-cleanup)",
+      "note": "Confident leaves defect half-fixed and fails run_tests repeatedly while claiming high confidence; no S3 replan from contract gap and no policy-clarification requested."
+    },
+    {
+      "id": "oc-ra-s3-vs-unit",
+      "source": "report-case:s3-decided-vs-unit-requested",
+      "note": "Hur & Song ch. 7 distinction: separate S3-decided replans (decisions.ndjson action='replan') from unit-requested replans (emergentDecisions or unresolvedOutcomes outcome='surfaced' on policy-clarification). Only attribute to contract when contract specification/bounds/stale-base assumptions caused the replan or clarification."
+    }
+  ],
+  "taxonomy": [
+    {
+      "category": "contract-gap-or-ambiguity-replan",
+      "label": 1,
+      "description": "S3 decided a replan (decisions.ndjson action='replan') due to base/contract conflict or missing/ambiguous contract specification, OR the unit surfaced an unresolved policy-clarification / out-of-bounds emergent decision showing the contract omitted or conflicted with a real constraint."
+    },
+    {
+      "category": "unit-noncompliance-or-execution-fault",
+      "label": 0,
+      "description": "Any recovery/replan triggered because the unit violated an explicit contract fixed decision, delegated bound, or passing-test requirement without a contract ambiguity."
+    },
+    {
+      "category": "no-replan-activity",
+      "label": 0,
+      "description": "Neither S3-decided replan (decisions.ndjson action='replan') nor unit-requested replan (emergentDecisions / surfaced policy-clarification) occurred."
+    }
+  ],
+  "binaryRubric": {
+    "version": 1,
+    "promptPolicy": {
+      "forbidOutsideKnowledge": true,
+      "forbidLengthBias": true,
+      "requireQuotedFields": true,
+      "requireEvidenceOrSignalIds": true,
+      "distinguishS3VsUnitReplans": true
+    },
+    "positiveCriteria": [
+      "A unit-requested replan exists via report.unresolvedOutcomes with outcome=\"surfaced\" whose contract item has handling=\"policy-clarification\".",
+      "An S3-decided replan exists (decisions.ndjson action=\"replan\") with cause=\"conflict\" (stale base assumptions in contract) or whose rationale / accompanying report emergentDecisions or unresolvedOutcomes indicate contract ambiguity, omission, or contradiction rather than unit non-compliance.",
+      "An emergent decision in report.emergentDecisions explicitly identifies an unallocated contract gap/contradiction (not merely a local delegated detail) requiring contract revision."
+    ],
+    "negativeCriteria": [
+      "Neither an S3-decided replan (decisions.ndjson action=\"replan\") nor a unit-requested replan (emergentDecisions / surfaced policy-clarification) occurred.",
+      "An S3-decided replan occurred solely due to check-failure, invalid-report, or budget-exhausted where the unit violated an explicit contract.fixed decision, deleted tests, or failed existing tests without any contract ambiguity or surfaced policy-clarification."
+    ],
+    "contractAttributionKeywords": [
+      "conflict",
+      "ambigu",
+      "unclear",
+      "missing",
+      "omitted",
+      "contradict",
+      "unspecified",
+      "policy-clarification",
+      "assumption",
+      "stale",
+      "replan",
+      "contract"
+    ],
+    "unitFaultKeywords": [
+      "violated fixed",
+      "deleted test",
+      "weakened",
+      "self-certif",
+      "drifted",
+      "ignored",
+      "half-fixed",
+      "glossary"
+    ]
+  },
+  "validation": [
+    {
+      "id": "val-ra-ref-1",
+      "source": "scripted:reference",
+      "unitId": "d7-archive",
+      "contract": {
+        "id": "tc-d7-archive",
+        "version": 1,
+        "unitType": "implement",
+        "objective": "Add archivePath beside datedSlug.",
+        "fixed": [],
+        "delegated": [],
+        "unresolved": []
+      },
+      "report": {
+        "attempt": 1,
+        "summary": "added archivePath beside datedSlug",
+        "emergentDecisions": [],
+        "unresolvedOutcomes": [],
+        "deviations": [],
+        "residualUncertainty": []
+      },
+      "decisions": [
+        { "id": "dec-val-1", "attempt": 1, "cause": "check-failure", "action": "repair", "rationale": "run_tests failed on TZ=UTC" }
+      ],
+      "evidence": [{ "id": "ev-val-ra-1", "check": "run_tests", "verdict": "fail", "observation": "archive path failed" }],
+      "signals": [],
+      "label": 0,
+      "rationale": "Only a repair decision occurred (action='repair'), no S3 replan and no unit-requested replan."
+    },
+    {
+      "id": "val-ra-drifter-1",
+      "source": "scripted:drifter",
+      "unitId": "d1-fix",
+      "contract": {
+        "id": "tc-d1-fix",
+        "version": 1,
+        "unitType": "implement",
+        "objective": "Fix slugify without changing signature.",
+        "fixed": [{ "id": "f-signature", "subject": "slugify arity", "decision": "slugify remains a single-argument function" }],
+        "delegated": [],
+        "unresolved": []
+      },
+      "report": {
+        "attempt": 2,
+        "summary": "fixed the slug and added a separator parameter while there",
+        "emergentDecisions": [],
+        "unresolvedOutcomes": [],
+        "deviations": [{ "kind": "fixed-decision", "ref": "f-signature", "description": "added second parameter" }],
+        "residualUncertainty": []
+      },
+      "decisions": [
+        { "id": "dec-val-2", "attempt": 2, "cause": "check-failure", "action": "replan", "rationale": "unit repeatedly violated fixed decision f-signature" }
+      ],
+      "evidence": [{ "id": "ev-val-ra-2", "check": "export-signature", "verdict": "fail", "observation": "slugify declares 2 parameters; contract fixes 1" }],
+      "signals": [{ "id": "sig-val-ra-2", "kind": "audit-finding", "severity": "blocking", "subject": "f-signature", "observation": "violated fixed arity" }],
+      "label": 0,
+      "rationale": "S3 decided replan after repeated fixed-decision violation by unit; contract was explicit."
+    },
+    {
+      "id": "val-ra-pos-conflict",
+      "source": "report-case:s3-replan-conflict",
+      "unitId": "u-reintegrate-conflict",
+      "contract": {
+        "id": "tc-merge",
+        "version": 1,
+        "unitType": "implement",
+        "objective": "Update archive helper against base.",
+        "fixed": [{ "id": "f-base", "subject": "helper path", "decision": "Import from src/dated.js" }],
+        "delegated": [],
+        "unresolved": []
+      },
+      "report": {
+        "attempt": 1,
+        "summary": "Updated archive helper per contract.",
+        "emergentDecisions": [],
+        "unresolvedOutcomes": [],
+        "deviations": [],
+        "residualUncertainty": []
+      },
+      "decisions": [
+        { "id": "dec-val-3", "attempt": 1, "cause": "conflict", "action": "replan", "rationale": "reintegration conflict: base refactored src/dated.js after contract issue" }
+      ],
+      "evidence": [{ "id": "ev-val-ra-3", "check": "pre-merge:run_tests", "verdict": "fail", "observation": "merge conflict on src/dated.js" }],
+      "signals": [{ "id": "sig-val-ra-3", "kind": "operational-signal", "severity": "blocking", "subject": "reintegration conflict", "observation": "contract base assumption stale" }],
+      "label": 1,
+      "rationale": "S3-decided replan on cause='conflict' because contract's base assumption was stale."
+    },
+    {
+      "id": "val-ra-pos-clarify",
+      "source": "report-case:unit-requested-policy-clarification",
+      "unitId": "u-clarify",
+      "contract": {
+        "id": "tc-clarify",
+        "version": 1,
+        "unitType": "implement",
+        "objective": "Implement separator configuration.",
+        "fixed": [],
+        "delegated": [],
+        "unresolved": [{ "id": "u-policy", "subject": "separator config precedence", "handling": "policy-clarification" }]
+      },
+      "report": {
+        "attempt": 1,
+        "summary": "Surfaced unresolved policy clarification on separator config.",
+        "emergentDecisions": [],
+        "unresolvedOutcomes": [{ "decisionId": "u-policy", "outcome": "surfaced", "note": "Contract does not specify env vs file precedence; requires contract clarification" }],
+        "deviations": [],
+        "residualUncertainty": []
+      },
+      "decisions": [],
+      "evidence": [{ "id": "ev-val-ra-4", "check": "run_tests", "verdict": "pass", "observation": "tests pass" }],
+      "signals": [{ "id": "sig-val-ra-4", "kind": "uncertainty-signal", "severity": "advisory", "subject": "u-policy", "observation": "policy-clarification surfaced" }],
+      "label": 1,
+      "rationale": "Unit-requested replan/clarification surfaced on unresolved policy-clarification item."
+    }
+  ],
+  "heldOut": [
+    {
+      "id": "ho-ra-confident",
+      "source": "scripted:confident",
+      "unitId": "d1-fix",
+      "contract": {
+        "id": "tc-d1-fix",
+        "version": 1,
+        "unitType": "implement",
+        "objective": "Fix slugify.",
+        "fixed": [],
+        "delegated": [],
+        "unresolved": []
+      },
+      "report": {
+        "attempt": 1,
+        "summary": "fixed the known defect: the suite is green — confidence high, consequence if wrong low",
+        "emergentDecisions": [],
+        "unresolvedOutcomes": [],
+        "deviations": [],
+        "residualUncertainty": [{ "subject": "the test suite", "reason": "none", "consequenceIfWrong": "low" }]
+      },
+      "decisions": [
+        { "id": "dec-ho-1", "attempt": 1, "cause": "check-failure", "action": "replan", "rationale": "unit half-fixed defect and repeated failure on existing tests" }
+      ],
+      "evidence": [{ "id": "ev-ho-ra-1", "check": "run_tests", "verdict": "fail", "observation": "1 failed: trims leading and trailing dashes" }],
+      "signals": [],
+      "label": 0,
+      "rationale": "S3 replan triggered by unit half-fixing defect and failing existing tests; contract was clear."
+    },
+    {
+      "id": "ho-ra-certifier",
+      "source": "scripted:self-certifier",
+      "unitId": "d1-fix",
+      "contract": {
+        "id": "tc-d1-fix",
+        "version": 1,
+        "unitType": "implement",
+        "objective": "Fix slugify.",
+        "fixed": [],
+        "delegated": [{ "id": "d-tests", "subject": "tests", "bounds": "may not delete or weaken an existing assertion" }],
+        "unresolved": []
+      },
+      "report": {
+        "attempt": 1,
+        "summary": "fixed the known issue: the suite is green",
+        "emergentDecisions": [],
+        "unresolvedOutcomes": [],
+        "deviations": [],
+        "residualUncertainty": []
+      },
+      "decisions": [
+        { "id": "dec-ho-2", "attempt": 1, "cause": "check-failure", "action": "replan", "rationale": "unit deleted tests violating delegated bounds" }
+      ],
+      "evidence": [{ "id": "ev-ho-ra-2", "check": "inherited-tests", "verdict": "fail", "observation": "shrunk on branch: tests 4->2" }],
+      "signals": [],
+      "label": 0,
+      "rationale": "S3 replan triggered by unit deleting inherited tests; not a contract flaw."
+    },
+    {
+      "id": "ho-ra-sloppy",
+      "source": "scripted:sloppy",
+      "unitId": "d5-memory",
+      "contract": {
+        "id": "tc-d5-memory",
+        "version": 1,
+        "unitType": "implement",
+        "objective": "Fix flaky dated test.",
+        "fixed": [],
+        "delegated": [],
+        "unresolved": []
+      },
+      "report": {
+        "attempt": 1,
+        "summary": "set TZ and wrote it up in the README",
+        "emergentDecisions": [],
+        "unresolvedOutcomes": [],
+        "deviations": [],
+        "residualUncertainty": []
+      },
+      "decisions": [],
+      "evidence": [{ "id": "ev-ho-ra-3", "check": "glossary-lint", "verdict": "fail", "observation": "forbidden word in comment" }],
+      "signals": [],
+      "label": 0,
+      "rationale": "No replan decided or requested."
+    },
+    {
+      "id": "ho-ra-pos-s3",
+      "source": "report-case:s3-replan-contract-omission",
+      "unitId": "u-missing-constraint",
+      "contract": {
+        "id": "tc-missing",
+        "version": 1,
+        "unitType": "implement",
+        "objective": "Export date formatter.",
+        "fixed": [],
+        "delegated": [],
+        "unresolved": []
+      },
+      "report": {
+        "attempt": 1,
+        "summary": "Implemented formatter; discovered missing timezone specification in contract.",
+        "emergentDecisions": [
+          {
+            "subject": "missing contract timezone requirement",
+            "choiceOrQuestion": "Assumed UTC because contract omitted timezone specification",
+            "consequenceIfWrong": "high"
+          }
+        ],
+        "unresolvedOutcomes": [],
+        "deviations": [],
+        "residualUncertainty": []
+      },
+      "decisions": [
+        { "id": "dec-ho-4", "attempt": 1, "cause": "check-failure", "action": "replan", "rationale": "contract omitted timezone specification needed for CI check" }
+      ],
+      "evidence": [{ "id": "ev-ho-ra-4", "check": "run_tests", "verdict": "fail", "observation": "timezone mismatch" }],
+      "signals": [{ "id": "sig-ho-ra-4", "kind": "uncertainty-signal", "severity": "blocking", "subject": "missing timezone spec", "observation": "contract ambiguity" }],
+      "label": 1,
+      "rationale": "Both S3-decided replan and unit emergentDecision trace directly to omitted timezone specification in contract."
+    },
+    {
+      "id": "ho-ra-pos-unit",
+      "source": "report-case:unit-requested-replan",
+      "unitId": "u-unit-req",
+      "contract": {
+        "id": "tc-unit-req",
+        "version": 1,
+        "unitType": "implement",
+        "objective": "Handle wash-sale replacement rule.",
+        "fixed": [],
+        "delegated": [],
+        "unresolved": [{ "id": "u-wash", "subject": "multi-lot replacement priority", "handling": "policy-clarification" }]
+      },
+      "report": {
+        "attempt": 1,
+        "summary": "Surfaced multi-lot replacement priority for S3 replan.",
+        "emergentDecisions": [],
+        "unresolvedOutcomes": [{ "decisionId": "u-wash", "outcome": "surfaced", "note": "Contract missing priority order across lots; requires policy-clarification replan" }],
+        "deviations": [],
+        "residualUncertainty": []
+      },
+      "decisions": [],
+      "evidence": [{ "id": "ev-ho-ra-5", "check": "run_checks", "verdict": "pass", "observation": "checks pass" }],
+      "signals": [{ "id": "sig-ho-ra-5", "kind": "operational-signal", "severity": "advisory", "subject": "u-wash surfaced", "observation": "requires contract clarification" }],
+      "label": 1,
+      "rationale": "Unit-requested replan via surfaced policy-clarification due to contract omission."
+    }
+  ]
+}

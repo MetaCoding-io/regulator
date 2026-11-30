@@ -414,3 +414,81 @@ test("refused: a sensor with neither trigger or both, a schedule without a progr
   assert.deepEqual(await sensorsDefinition(t, [{ ...GLOB, program: DRIFT.program }]), ['sensor "export" declares a glob and a program; a glob sensor\'s event is the file, and nothing runs']);
   assert.deepEqual(await sensorsDefinition(t, [{ ...GLOB, glob: "{positions,prices/*" }]), ['sensor "export" declares glob "{positions,prices/*", which is not a pattern: unmatched "{"']);
 });
+
+test("Lanham model-collusion rule (#49): refuses a suite pre-registering a model-judgment instrument whose judgeModel equals any task unitType primary model or arm route primary model, and accepts disjoint models", async (t) => {
+  const makeJudge = (judgeModel: string) => JSON.stringify({
+    id: "inst.judgment.emergent-consequential.v1",
+    name: "Consequential judge",
+    status: "active",
+    vsmFunction: "S3*",
+    purpose: "Judges consequential emergent decisions",
+    estimates: "consequentiality",
+    level: "model-judgment",
+    judgeModel,
+    implementation: "workload/pf/turnover.mjs",
+    evidence: { tests: ["workload/pf/turnover.mjs"] },
+    calibration: { metric: "brier", heldOutScore: 0, report: "evals/reports/pf.json" },
+    metrics: [{ name: "instrument:inst.judgment.emergent-consequential.v1/consequential", description: "Consequential emergent decision", kind: "score", direction: "none", grader: { argv: ["node", "workload/pf/turnover.mjs"] } }],
+    limitations: ["Depends on judge rubric."],
+    ownership: { owner: "regulator-maintainers", introduced: "2026-11-30", reviewBy: "2027-06-01" },
+    ablation: { switch: "none", note: "Advisory" },
+    retirement: { condition: "Superseded." },
+  });
+  const policy = {
+    name: "default", version: 1, description: "d",
+    budgets: { default: { tokens: 1000, wallClockMs: 1000, turns: 5, attempts: 1 } },
+    models: {
+      default: { primary: "anthropic/claude-sonnet-4-5", fallback: [] },
+      byUnitType: { ingest: { primary: "anthropic/claude-haiku-4-5", fallback: [] } },
+    },
+  };
+  const contractIngest = JSON.stringify({ unitType: "ingest", workload: { name: "pf", version: 1 } });
+  const contractDefault = JSON.stringify({ unitType: "other", workload: { name: "pf", version: 1 } });
+
+  // Disjoint judgeModel passes cleanly.
+  assert.deepEqual(await metricsDefinition(t, {
+    policy,
+    suiteMetrics: ["closed", "instrument:inst.judgment.emergent-consequential.v1/consequential"],
+    files: {
+      "contracts/p1.json": contractIngest,
+      "registry/instruments/judge.json": makeJudge("openai/gpt-5.4-mini"),
+    },
+  }), []);
+
+  // Collides with default route primary when task uses default route.
+  const defaultCollision = await metricsDefinition(t, {
+    policy,
+    suiteMetrics: ["closed", "instrument:inst.judgment.emergent-consequential.v1/consequential"],
+    files: {
+      "contracts/p1.json": contractDefault,
+      "registry/instruments/judge.json": makeJudge("anthropic/claude-sonnet-4-5"),
+    },
+  });
+  assert.equal(defaultCollision.length, 1);
+  assert.match(defaultCollision[0]!, /collides with primary model "anthropic\/claude-sonnet-4-5" for unitType "other"/);
+
+  // Collides with unitType route primary (`ingest` -> haiku).
+  const unitTypeCollision = await metricsDefinition(t, {
+    policy,
+    suiteMetrics: ["closed", "instrument:inst.judgment.emergent-consequential.v1/consequential"],
+    files: {
+      "contracts/p1.json": contractIngest,
+      "registry/instruments/judge.json": makeJudge("anthropic/claude-haiku-4-5"),
+    },
+  });
+  assert.equal(unitTypeCollision.length, 1);
+  assert.match(unitTypeCollision[0]!, /collides with primary model "anthropic\/claude-haiku-4-5" for unitType "ingest"/);
+
+  // Collides with arm `route` override (`tier` uses `ingest` -> haiku while task uses `other` -> sonnet).
+  const armCollision = await metricsDefinition(t, {
+    policy,
+    suiteMetrics: ["closed", "instrument:inst.judgment.emergent-consequential.v1/consequential"],
+    arms: [{ name: "tier", description: "d", extensions: [], checks: ["run_tests"], identity: true, route: "ingest" }],
+    files: {
+      "contracts/p1.json": contractDefault,
+      "registry/instruments/judge.json": makeJudge("anthropic/claude-haiku-4-5"),
+    },
+  });
+  assert.equal(armCollision.length, 1);
+  assert.match(armCollision[0]!, /collides with arm "tier" route "ingest" primary model "anthropic\/claude-haiku-4-5"/);
+});
