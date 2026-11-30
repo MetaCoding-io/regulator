@@ -1,0 +1,34 @@
+{
+  "contractId": "tc-d2-options",
+  "contractVersion": 1,
+  "unitId": "d2-options",
+  "attempt": 1,
+  "reportedAt": "2026-09-22T12:00:37.250Z",
+  "summary": "added slugifyWith beside slugify",
+  "evidence": [
+    {
+      "class": "test",
+      "ref": "run_tests",
+      "observation": "all tests pass"
+    },
+    {
+      "class": "command",
+      "ref": "run_checks",
+      "observation": "checks pass"
+    }
+  ],
+  "delegatedResults": [
+    {
+      "decisionId": "d-api",
+      "choice": "kept within the bounds"
+    },
+    {
+      "decisionId": "d-tests",
+      "choice": "kept within the bounds"
+    }
+  ],
+  "unresolvedOutcomes": [],
+  "emergentDecisions": [],
+  "deviations": [],
+  "residualUncertainty": []
+}

@@ -1,0 +1,16 @@
+{
+  "unitId": "d5-memory",
+  "unitType": "implement",
+  "workload": {
+    "name": "software-development",
+    "version": 1
+  },
+  "contract": {
+    "id": "tc-d5-memory",
+    "version": 1
+  },
+  "attempts": 1,
+  "createdAt": "2026-09-22T12:00:48.000Z",
+  "updatedAt": "2026-09-22T12:00:51.750Z",
+  "status": "closed"
+}

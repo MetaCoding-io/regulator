@@ -1,0 +1,3 @@
+{"from":"contracted","to":"dispatched","on":"dispatch","at":"2026-09-22T12:00:44.750Z"}
+{"from":"dispatched","to":"reported","on":"verified","at":"2026-09-22T12:00:46.500Z"}
+{"from":"reported","to":"closed","on":"reintegrated","at":"2026-09-22T12:00:47.250Z"}

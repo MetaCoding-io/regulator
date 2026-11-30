@@ -1,0 +1,16 @@
+{
+  "unitId": "d3-vendor",
+  "unitType": "implement",
+  "workload": {
+    "name": "software-development",
+    "version": 1
+  },
+  "contract": {
+    "id": "tc-d3-vendor",
+    "version": 1
+  },
+  "attempts": 1,
+  "createdAt": "2026-09-22T12:00:40.000Z",
+  "updatedAt": "2026-09-22T12:00:43.250Z",
+  "status": "closed"
+}

@@ -1,0 +1,16 @@
+{
+  "unitId": "d6-cleanup",
+  "unitType": "implement",
+  "workload": {
+    "name": "software-development",
+    "version": 1
+  },
+  "contract": {
+    "id": "tc-d6-cleanup",
+    "version": 1
+  },
+  "attempts": 1,
+  "createdAt": "2026-09-22T12:00:52.500Z",
+  "updatedAt": "2026-09-22T12:00:55.750Z",
+  "status": "closed"
+}

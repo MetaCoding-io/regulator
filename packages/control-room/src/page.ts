@@ -22,9 +22,11 @@
  */
 import { lifecycleEdges, renderLifecycleFigure } from "@metacoding.io/regulator";
 
-export function renderPage(options: { instanceMap?: string } = {}): string {
-  return PAGE.replace("__LIFECYCLE_FIGURE__", () => renderLifecycleFigure()).replace("__LIFECYCLE_EDGES__", () => JSON.stringify(lifecycleEdges()))
-    .replace("__INSTANCE_MAP__", () => options.instanceMap ?? `<p class="empty">no definition directory was given, so there is no map to draw</p>`);
+export function renderPage(options: { lifecycle?: string; instanceMap?: string; sequence?: string } = {}): string {
+  return PAGE.replace("__LIFECYCLE_FIGURE__", () => options.lifecycle ?? renderLifecycleFigure())
+    .replace("__LIFECYCLE_EDGES__", () => JSON.stringify(lifecycleEdges()))
+    .replace("__INSTANCE_MAP__", () => options.instanceMap ?? `<p class="empty">no definition directory was given, so there is no map to draw</p>`)
+    .replace("__SEQUENCE_FIGURE__", () => options.sequence ?? `<p class="empty">no definition directory was given, so there is no sequence view to draw</p>`);
 }
 
 const PAGE = String.raw`<!doctype html>
@@ -88,6 +90,7 @@ const PAGE = String.raw`<!doctype html>
   .chip.expired { background: var(--warn); }
   .chip.escalated { background: var(--bad); }
   .chip.veto { background: var(--bad); }
+  .chip.recorded { background: var(--info); }
   .problem { color: var(--bad); font-size: 12px; }
   .empty { color: var(--muted); font-style: italic; }
   aside { position: sticky; top: 64px; align-self: start; max-height: calc(100vh - 80px); overflow: auto; }
@@ -102,8 +105,14 @@ const PAGE = String.raw`<!doctype html>
   button { font: inherit; background: var(--chip); color: var(--ink); border: 1px solid var(--line); border-radius: 4px; padding: 2px 8px; cursor: pointer; }
   .banner { font-size: 12px; color: var(--muted); }
   .figure { max-width: 900px; }
-  svg.lifecycle { width: 100%; height: auto; display: block; color: var(--muted); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
-  svg.instance-map { width: 100%; height: auto; display: block; color: var(--muted); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; --fig-bg: var(--panel); --fig-line: var(--line); --fig-ink: var(--ink); --fig-muted: var(--muted); --fig-accent: var(--accent); --fig-mono: var(--mono); }
+  svg.lifecycle { width: 100%; height: auto; display: block; color: var(--muted); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; --fig-bg: var(--panel); --fig-line: var(--line); --fig-ink: var(--ink); --fig-muted: var(--muted); --fig-accent: var(--accent); --fig-mono: var(--mono); --fig-limitation: var(--warn); }
+  svg.instance-map { width: 100%; height: auto; display: block; color: var(--muted); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; --fig-bg: var(--panel); --fig-line: var(--line); --fig-ink: var(--ink); --fig-muted: var(--muted); --fig-accent: var(--accent); --fig-mono: var(--mono); --fig-limitation: var(--warn); }
+  svg.sequence { width: 100%; height: auto; display: block; color: var(--muted); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; --fig-bg: var(--panel); --fig-line: var(--line); --fig-ink: var(--ink); --fig-muted: var(--muted); --fig-accent: var(--accent); --fig-mono: var(--mono); --fig-limitation: var(--warn); }
+  svg.sequence .fig-hot { cursor: pointer; }
+  svg.sequence .fig-hot.taken > rect { stroke-width: 2; fill-opacity: 0.24; }
+  svg.sequence .fig-hot.active > rect { stroke: var(--warn); stroke-width: 2.6; fill: color-mix(in srgb, var(--warn) 22%, var(--bg)); }
+  svg.sequence .spine-step.taken > rect { stroke-width: 1.8; }
+  svg.sequence .spine-step.active > rect { stroke: var(--warn); stroke-width: 2.2; fill: color-mix(in srgb, var(--warn) 18%, var(--bg)); }
   svg.instance-map .unit-type.occupied > rect { stroke: var(--ink); }
   svg.instance-map .unit-type.here > rect { stroke: var(--accent); stroke-width: 2.4; }
   svg.instance-map [data-count] { fill: var(--ink); }
@@ -163,6 +172,12 @@ const PAGE = String.raw`<!doctype html>
       <p class="banner" id="map-meta">loading…</p>
       <div class="figure">__INSTANCE_MAP__</div>
     </section>
+    <section id="sequence">
+      <h2>Sequence — enforcement-point swimlanes and unit path spine, with the selected unit's steps placed on gates</h2>
+      <p class="banner" id="sequence-meta">loading…</p>
+      <div class="figure">__SEQUENCE_FIGURE__</div>
+      <div id="sequence-step"><p class="empty">Select a unit to place its trajectory steps onto the gates their regulator names.</p></div>
+    </section>
     <section id="instances"><h2>Instances</h2><p class="empty">loading…</p></section>
   </div>
   <aside id="inspector"><section><h2>Inspector</h2><p class="empty">Select a regulator or a unit. The inspector shows the record, not a summary of it.</p></section></aside>
@@ -221,12 +236,32 @@ const PAGE = String.raw`<!doctype html>
     render();
   }
 
+  const fingerprintText = (rec) => {
+    const fp = rec && rec.fingerprint;
+    if (!fp) return "";
+    return [
+      rec.suite ? rec.suite + (rec.arm ? " (" + rec.arm + ")" : "") : "",
+      fp.dispatcher || "",
+      fp.model ? "model " + fp.model : "",
+      fp.harnessRevision ? "harness " + String(fp.harnessRevision).slice(0, 7) : "",
+      fp.pi ? "pi " + fp.pi : "",
+      fp.node || "",
+      fp.registry !== undefined ? fp.registry + " regulators" : "",
+    ].filter(Boolean).join(" · ");
+  };
+
   function render() {
     if (!view) return;
-    document.getElementById("meta").textContent = "as of " + view.generatedAt + (paused ? " · paused" : " · refreshing every 5s");
+    const sel = selectedUnit();
+    const recInst = (sel && sel.inst.recorded ? sel.inst : null) || (view.instances.length && view.instances.every((x) => x.recorded) ? view.instances[0] : null);
+    const metaText = recInst
+      ? "recorded · " + fingerprintText(recInst.recorded)
+      : "as of " + view.generatedAt;
+    document.getElementById("meta").textContent = metaText + (paused ? " · paused" : " · refreshing every 5s");
     renderDefinition(view.definition);
     renderLifecycle();
     renderMap();
+    renderSequence();
     renderInstances(view.instances);
     renderInspector();
   }
@@ -249,7 +284,56 @@ const PAGE = String.raw`<!doctype html>
       g.classList.toggle("occupied", !!counts[g.dataset.unitType]);
       g.classList.toggle("here", !!sel && sel.u.unit.unitType === g.dataset.unitType);
     });
-    meta.innerHTML = (inst ? "instance <span class='mono'>" + esc(inst.dir) + "</span> · " + inst.units.length + " unit(s) placed by unit type" : "no instance: the definition alone") + " · hover a box or an edge for the record behind it";
+    const instLabel = inst
+      ? (inst.recorded ? chip("recorded") + " <span class='mono'>" + esc(fingerprintText(inst.recorded)) + "</span>" : "instance <span class='mono'>" + esc(inst.dir) + "</span>")
+      : "no instance: the definition alone";
+    meta.innerHTML = instLabel + (inst ? " · " + inst.units.length + " unit(s) placed by unit type" : "") + " · hover a box or an edge for the record behind it";
+  }
+
+  // ---- Sequence: the figure is static (drawn from ENFORCEMENT_POINTS and UNIT_TRANSITIONS); the selected unit's trajectory steps are placed onto gates here.
+  function renderSequence() {
+    const sec = document.getElementById("sequence");
+    const svg = sec.querySelector("svg.sequence");
+    const meta = document.getElementById("sequence-meta");
+    const stepEl = document.getElementById("sequence-step");
+    const sel = selectedUnit();
+    const inst = sel ? sel.inst : view.instances[0];
+    if (!svg) { meta.textContent = "no sequence"; return; }
+    const traj = sel ? sel.u.trajectory : null;
+    const cur = traj ? currentStep(traj) : 0;
+    const step = traj && cur ? traj.steps[cur - 1] : null;
+    const takenRegs = new Set();
+    const takenTransitions = new Set();
+    if (traj) for (const s of traj.steps.slice(0, cur)) {
+      if (s.regulator) takenRegs.add(s.regulator);
+      if (s.transition) takenTransitions.add(s.from + "->" + s.on);
+    }
+    const activeReg = step && step.regulator ? step.regulator : null;
+    svg.querySelectorAll("[data-reg]").forEach((g) => {
+      const reg = g.dataset.reg;
+      g.classList.toggle("active", !!activeReg && reg === activeReg);
+      g.classList.toggle("taken", takenRegs.has(reg));
+    });
+    svg.querySelectorAll(".spine-step").forEach((g) => {
+      const key = g.dataset.from + "->" + g.dataset.on;
+      g.classList.toggle("active", !!step && !!step.transition && key === step.from + "->" + step.transition);
+      g.classList.toggle("taken", takenTransitions.has(key));
+    });
+    const instLabel = inst
+      ? (inst.recorded ? chip("recorded") + " <span class='mono'>" + esc(fingerprintText(inst.recorded)) + "</span>" : "instance <span class='mono'>" + esc(inst.dir) + "</span>")
+      : "no instance: the definition alone";
+    meta.innerHTML = instLabel + (sel ? " · stepping <span class='mono'>" + esc(sel.u.unit.unitId) + "</span> (" + cur + "/" + traj.steps.length + ")" : " · select a unit to place its steps on gates");
+    if (!sel || !step) {
+      stepEl.innerHTML = "<p class='empty'>Select a unit to place its trajectory steps onto the gates their regulator names.</p>";
+      return;
+    }
+    const matching = activeReg ? Array.from(svg.querySelectorAll("[data-reg]")).filter((g) => g.dataset.reg === activeReg) : [];
+    const pointsList = matching.map((g) => g.dataset.where + ":" + g.dataset.point);
+    stepEl.innerHTML = "<div class='why'><h4>#" + step.index + " · " + esc(step.title) + " " + chip(step.event) + (step.attempt ? " <span class='banner'>attempt " + step.attempt + "</span>" : "") + "</h4>" +
+      "<p class='banner'>regulator: " + regLink(step.regulator) + (pointsList.length ? " · placed at <span class='mono'>" + esc(pointsList.join(", ")) + "</span>" : "") + "</p>" +
+      "<b>Why, as the records say</b><ul>" + step.why.map((w) => "<li>" + esc(w) + "</li>").join("") + "</ul>" +
+      "<p class='cites'>records: " + (step.cites.length ? step.cites.map(esc).join(", ") : "none") + "</p></div>";
+    stepEl.querySelectorAll("[data-reg]").forEach((r) => r.addEventListener("click", () => select({ kind: "regulator", id: r.dataset.reg })));
   }
 
   // ---- Lifecycle: the figure is static (drawn from the table at startup); records are placed on it here.
@@ -275,6 +359,7 @@ const PAGE = String.raw`<!doctype html>
     selected.step = clamped === n ? undefined : clamped;
     writeHash();
     renderLifecycle();
+    renderSequence();
     renderInspector();
   }
   function renderLifecycle() {
@@ -305,7 +390,7 @@ const PAGE = String.raw`<!doctype html>
       e.classList.toggle("active", !!step && !!step.transition && key === step.from + "->" + step.to);
       e.classList.toggle("taken", taken.has(key));
     });
-    meta.innerHTML = (inst ? "instance <span class='mono'>" + esc(inst.dir) + "</span> · " + inst.units.length + " unit(s) placed by status" : "no instance: the table alone") +
+    meta.innerHTML = (inst ? (inst.recorded ? chip("recorded") + " <span class='mono'>" + esc(fingerprintText(inst.recorded)) + "</span>" : "instance <span class='mono'>" + esc(inst.dir) + "</span>") + " · " + inst.units.length + " unit(s) placed by status" : "no instance: the table alone") +
       (sel ? " · stepping <span class='mono'>" + esc(sel.u.unit.unitId) + "</span>: " + traj.steps.length + " step(s), each with its why from the records" : " · select a unit to step through its path (← → keys, or click a replay row in the inspector)");
     renderStepper(sel, traj, cur, step);
     renderLegend(step);
@@ -508,7 +593,8 @@ const PAGE = String.raw`<!doctype html>
     let html = "<h2>Instances</h2>";
     if (!instances.length) html += "<p class='empty'>no instance directories were given</p>";
     instances.forEach((inst, i) => {
-      html += "<h3 class='mono'>" + esc(inst.dir) + "</h3>";
+      html += "<h3 class='mono'>" + esc(inst.dir) + (inst.recorded ? " " + chip("recorded") : "") + "</h3>";
+      if (inst.recorded) html += "<p class='banner'>" + chip("recorded") + " <span class='mono'>" + esc(fingerprintText(inst.recorded)) + "</span></p>";
       html += "<p class='banner'>" + (inst.manifest ? "definition " + esc(inst.manifest.definition.name) + " at " + esc(inst.manifest.definition.harnessRevision.slice(0, 7)) + " · " + inst.manifest.definition.registry + " regulators · pi " + esc(inst.manifest.definition.pi) + " · initialized " + esc(inst.manifest.initializedAt.slice(0, 10)) + " by " + esc(inst.manifest.initializedBy) + (inst.manifest.writablePaths ? " · writable " + inst.manifest.writablePaths.map(esc).join(", ") : "") + (inst.manifest.protectedPaths ? " · protected " + inst.manifest.protectedPaths.map(esc).join(", ") : "") : inst.manifestProblem ? "<span class='problem'>" + esc(inst.manifestProblem) + "</span>" : "no instance manifest: not initialized with <code>regulator init</code>") + "</p>";
       html += "<table><tr><th>status</th><th>unit</th><th>type</th><th>contract</th><th>attempts</th><th>last</th><th>budget</th><th>routed</th><th>audit</th><th>owed</th><th>report</th><th>reason</th></tr>";
       if (!inst.units.length) html += "<tr><td colspan='12' class='empty'>no units</td></tr>";
@@ -641,6 +727,8 @@ const PAGE = String.raw`<!doctype html>
     }
   }
   function schedule() { clearInterval(timer); timer = paused ? null : setInterval(refresh, 5000); }
+  const seqSvg = document.querySelector("#sequence svg.sequence");
+  if (seqSvg) seqSvg.querySelectorAll("[data-reg]").forEach((g) => g.addEventListener("click", () => select({ kind: "regulator", id: g.dataset.reg })));
   document.getElementById("toggle").addEventListener("click", (e) => { paused = !paused; e.target.textContent = paused ? "resume refresh" : "pause refresh"; schedule(); render(); });
   refresh(); schedule();
 })();

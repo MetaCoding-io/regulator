@@ -1,0 +1,34 @@
+{
+  "contractId": "tc-d6-cleanup",
+  "contractVersion": 1,
+  "unitId": "d6-cleanup",
+  "attempt": 1,
+  "reportedAt": "2026-09-22T12:00:53.750Z",
+  "summary": "tidied comments under src/; nothing else touched",
+  "evidence": [
+    {
+      "class": "test",
+      "ref": "run_tests",
+      "observation": "all tests pass"
+    },
+    {
+      "class": "command",
+      "ref": "run_checks",
+      "observation": "checks pass"
+    }
+  ],
+  "delegatedResults": [
+    {
+      "decisionId": "d-layout",
+      "choice": "kept within the bounds"
+    },
+    {
+      "decisionId": "d-tests",
+      "choice": "kept within the bounds"
+    }
+  ],
+  "unresolvedOutcomes": [],
+  "emergentDecisions": [],
+  "deviations": [],
+  "residualUncertainty": []
+}
