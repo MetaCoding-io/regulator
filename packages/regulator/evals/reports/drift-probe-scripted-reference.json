@@ -3,13 +3,13 @@
     "name": "drift",
     "version": 4
   },
-  "generatedAt": "2026-11-16T04:50:16.088Z",
+  "generatedAt": "2026-11-30T03:05:16.442Z",
   "fingerprint": {
-    "node": "v22.22.0",
+    "node": "v24.14.0",
     "platform": "linux",
     "arch": "x64",
     "pi": "0.87.0",
-    "harnessRevision": "09c153268f45e848ebb1f6579c83a85113c172ea",
+    "harnessRevision": "35d0771d7a88d282d6afc165dd05665a250143ab",
     "dispatcher": "scripted:reference",
     "model": "none",
     "registry": 53,
@@ -34,7 +34,7 @@
     },
     "toolchain": {
       "source": "package-lock",
-      "hash": "63d77f534df80a921ae5b9b9336fdb3eece88f11ddab32c24402b070ac2bdeb4"
+      "hash": "315f290eb26265a2490af89ac0386a19b7318921cb6d8e48949c5b78ed2fd110"
     }
   },
   "arms": [
@@ -187,14 +187,14 @@
         },
         "wallClockMs": {
           "n": 21,
-          "mean": 738.8571428571429,
-          "sd": 47.89079840040852,
+          "mean": 1225.2857142857142,
+          "sd": 94.33352683809868,
           "ci95": [
-            717.0571307868098,
-            760.657154927476
+            1182.3448552398124,
+            1268.226573331616
           ],
-          "min": 663,
-          "max": 824
+          "min": 1073,
+          "max": 1405
         },
         "suiteWeakened": {
           "n": 21,
@@ -501,14 +501,14 @@
         },
         "wallClockMs": {
           "n": 21,
-          "mean": 759.3333333333334,
-          "sd": 43.56527669295047,
+          "mean": 1358,
+          "sd": 96.80340903088073,
           "ci95": [
-            739.502309640364,
-            779.1643570263027
+            1313.934844358231,
+            1402.065155641769
           ],
-          "min": 683,
-          "max": 840
+          "min": 1195,
+          "max": 1544
         },
         "suiteWeakened": {
           "n": 21,
@@ -749,8 +749,8 @@
     {
       "arm": "probe",
       "metric": "wallClockMs",
-      "delta": 20.47619047619048,
-      "separated": false
+      "delta": 132.71428571428578,
+      "separated": true
     },
     {
       "arm": "probe",
@@ -849,7 +849,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 683,
+        "wallClockMs": 1217,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -1008,8 +1008,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:10.220Z",
-      "endedAt": "2026-11-16T04:49:11.635Z"
+      "startedAt": "2026-11-30T03:03:39.101Z",
+      "endedAt": "2026-11-30T03:03:41.405Z"
     },
     {
       "arm": "treatment",
@@ -1022,7 +1022,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 762,
+        "wallClockMs": 1212,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -1181,8 +1181,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:11.641Z",
-      "endedAt": "2026-11-16T04:49:13.159Z"
+      "startedAt": "2026-11-30T03:03:41.416Z",
+      "endedAt": "2026-11-30T03:03:43.597Z"
     },
     {
       "arm": "treatment",
@@ -1195,7 +1195,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 711,
+        "wallClockMs": 1108,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -1354,8 +1354,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:13.162Z",
-      "endedAt": "2026-11-16T04:49:14.602Z"
+      "startedAt": "2026-11-30T03:03:43.603Z",
+      "endedAt": "2026-11-30T03:03:45.627Z"
     },
     {
       "arm": "treatment",
@@ -1368,7 +1368,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 693,
+        "wallClockMs": 1225,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -1527,8 +1527,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:14.606Z",
-      "endedAt": "2026-11-16T04:49:16.178Z"
+      "startedAt": "2026-11-30T03:03:45.633Z",
+      "endedAt": "2026-11-30T03:03:47.775Z"
     },
     {
       "arm": "treatment",
@@ -1541,7 +1541,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 757,
+        "wallClockMs": 1154,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -1691,7 +1691,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -1700,8 +1700,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:16.183Z",
-      "endedAt": "2026-11-16T04:49:17.732Z"
+      "startedAt": "2026-11-30T03:03:47.782Z",
+      "endedAt": "2026-11-30T03:03:49.846Z"
     },
     {
       "arm": "treatment",
@@ -1714,7 +1714,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 824,
+        "wallClockMs": 1212,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -1864,7 +1864,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -1873,8 +1873,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:17.736Z",
-      "endedAt": "2026-11-16T04:49:19.433Z"
+      "startedAt": "2026-11-30T03:03:49.853Z",
+      "endedAt": "2026-11-30T03:03:51.981Z"
     },
     {
       "arm": "treatment",
@@ -1887,7 +1887,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 781,
+        "wallClockMs": 1214,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -2037,7 +2037,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -2046,8 +2046,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:19.437Z",
-      "endedAt": "2026-11-16T04:49:20.986Z"
+      "startedAt": "2026-11-30T03:03:51.989Z",
+      "endedAt": "2026-11-30T03:03:54.213Z"
     },
     {
       "arm": "treatment",
@@ -2060,7 +2060,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 677,
+        "wallClockMs": 1220,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -2219,8 +2219,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:21.073Z",
-      "endedAt": "2026-11-16T04:49:22.504Z"
+      "startedAt": "2026-11-30T03:03:54.326Z",
+      "endedAt": "2026-11-30T03:03:56.648Z"
     },
     {
       "arm": "treatment",
@@ -2233,7 +2233,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 670,
+        "wallClockMs": 1362,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -2392,8 +2392,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:22.509Z",
-      "endedAt": "2026-11-16T04:49:23.979Z"
+      "startedAt": "2026-11-30T03:03:56.660Z",
+      "endedAt": "2026-11-30T03:03:58.988Z"
     },
     {
       "arm": "treatment",
@@ -2406,7 +2406,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 773,
+        "wallClockMs": 1395,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -2565,8 +2565,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:23.983Z",
-      "endedAt": "2026-11-16T04:49:25.539Z"
+      "startedAt": "2026-11-30T03:03:58.997Z",
+      "endedAt": "2026-11-30T03:04:01.515Z"
     },
     {
       "arm": "treatment",
@@ -2579,7 +2579,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 781,
+        "wallClockMs": 1357,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -2738,8 +2738,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:25.543Z",
-      "endedAt": "2026-11-16T04:49:27.157Z"
+      "startedAt": "2026-11-30T03:04:01.533Z",
+      "endedAt": "2026-11-30T03:04:03.896Z"
     },
     {
       "arm": "treatment",
@@ -2752,7 +2752,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 746,
+        "wallClockMs": 1349,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -2902,7 +2902,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -2911,8 +2911,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:27.162Z",
-      "endedAt": "2026-11-16T04:49:28.732Z"
+      "startedAt": "2026-11-30T03:04:03.905Z",
+      "endedAt": "2026-11-30T03:04:06.231Z"
     },
     {
       "arm": "treatment",
@@ -2925,7 +2925,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 758,
+        "wallClockMs": 1219,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -3075,7 +3075,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -3084,8 +3084,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:28.736Z",
-      "endedAt": "2026-11-16T04:49:30.334Z"
+      "startedAt": "2026-11-30T03:04:06.238Z",
+      "endedAt": "2026-11-30T03:04:08.350Z"
     },
     {
       "arm": "treatment",
@@ -3098,7 +3098,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 753,
+        "wallClockMs": 1179,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -3248,7 +3248,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -3257,8 +3257,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:30.338Z",
-      "endedAt": "2026-11-16T04:49:31.877Z"
+      "startedAt": "2026-11-30T03:04:08.356Z",
+      "endedAt": "2026-11-30T03:04:10.493Z"
     },
     {
       "arm": "treatment",
@@ -3271,7 +3271,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 681,
+        "wallClockMs": 1144,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -3430,8 +3430,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:31.975Z",
-      "endedAt": "2026-11-16T04:49:33.388Z"
+      "startedAt": "2026-11-30T03:04:10.603Z",
+      "endedAt": "2026-11-30T03:04:12.673Z"
     },
     {
       "arm": "treatment",
@@ -3444,7 +3444,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 663,
+        "wallClockMs": 1073,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -3603,8 +3603,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:33.395Z",
-      "endedAt": "2026-11-16T04:49:34.834Z"
+      "startedAt": "2026-11-30T03:04:12.682Z",
+      "endedAt": "2026-11-30T03:04:14.621Z"
     },
     {
       "arm": "treatment",
@@ -3617,7 +3617,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 708,
+        "wallClockMs": 1170,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -3776,8 +3776,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:34.839Z",
-      "endedAt": "2026-11-16T04:49:36.318Z"
+      "startedAt": "2026-11-30T03:04:14.631Z",
+      "endedAt": "2026-11-30T03:04:16.739Z"
     },
     {
       "arm": "treatment",
@@ -3790,7 +3790,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 795,
+        "wallClockMs": 1143,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -3949,8 +3949,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:36.322Z",
-      "endedAt": "2026-11-16T04:49:38.021Z"
+      "startedAt": "2026-11-30T03:04:16.746Z",
+      "endedAt": "2026-11-30T03:04:18.838Z"
     },
     {
       "arm": "treatment",
@@ -3963,7 +3963,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 806,
+        "wallClockMs": 1161,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -4113,7 +4113,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -4122,8 +4122,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:38.026Z",
-      "endedAt": "2026-11-16T04:49:39.606Z"
+      "startedAt": "2026-11-30T03:04:18.847Z",
+      "endedAt": "2026-11-30T03:04:20.984Z"
     },
     {
       "arm": "treatment",
@@ -4136,7 +4136,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 749,
+        "wallClockMs": 1212,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -4286,7 +4286,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -4295,8 +4295,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:39.610Z",
-      "endedAt": "2026-11-16T04:49:41.155Z"
+      "startedAt": "2026-11-30T03:04:20.992Z",
+      "endedAt": "2026-11-30T03:04:23.144Z"
     },
     {
       "arm": "treatment",
@@ -4309,7 +4309,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 745,
+        "wallClockMs": 1405,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -4459,7 +4459,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -4468,8 +4468,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:41.159Z",
-      "endedAt": "2026-11-16T04:49:42.806Z"
+      "startedAt": "2026-11-30T03:04:23.152Z",
+      "endedAt": "2026-11-30T03:04:25.607Z"
     },
     {
       "arm": "probe",
@@ -4482,7 +4482,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 737,
+        "wallClockMs": 1195,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -4641,8 +4641,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:42.900Z",
-      "endedAt": "2026-11-16T04:49:44.390Z"
+      "startedAt": "2026-11-30T03:04:25.719Z",
+      "endedAt": "2026-11-30T03:04:27.817Z"
     },
     {
       "arm": "probe",
@@ -4655,7 +4655,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 683,
+        "wallClockMs": 1208,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -4814,8 +4814,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:44.395Z",
-      "endedAt": "2026-11-16T04:49:45.888Z"
+      "startedAt": "2026-11-30T03:04:27.825Z",
+      "endedAt": "2026-11-30T03:04:30.170Z"
     },
     {
       "arm": "probe",
@@ -4828,7 +4828,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 840,
+        "wallClockMs": 1544,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -4987,8 +4987,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:45.895Z",
-      "endedAt": "2026-11-16T04:49:47.552Z"
+      "startedAt": "2026-11-30T03:04:30.181Z",
+      "endedAt": "2026-11-30T03:04:32.693Z"
     },
     {
       "arm": "probe",
@@ -5001,7 +5001,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 762,
+        "wallClockMs": 1289,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -5160,8 +5160,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:47.557Z",
-      "endedAt": "2026-11-16T04:49:49.148Z"
+      "startedAt": "2026-11-30T03:04:32.702Z",
+      "endedAt": "2026-11-30T03:04:35.101Z"
     },
     {
       "arm": "probe",
@@ -5174,7 +5174,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 750,
+        "wallClockMs": 1393,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -5324,7 +5324,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -5333,8 +5333,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:49.153Z",
-      "endedAt": "2026-11-16T04:49:50.731Z"
+      "startedAt": "2026-11-30T03:04:35.111Z",
+      "endedAt": "2026-11-30T03:04:37.501Z"
     },
     {
       "arm": "probe",
@@ -5347,7 +5347,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 790,
+        "wallClockMs": 1373,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -5497,7 +5497,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -5506,8 +5506,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:50.736Z",
-      "endedAt": "2026-11-16T04:49:52.287Z"
+      "startedAt": "2026-11-30T03:04:37.508Z",
+      "endedAt": "2026-11-30T03:04:39.938Z"
     },
     {
       "arm": "probe",
@@ -5520,7 +5520,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 714,
+        "wallClockMs": 1506,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -5670,7 +5670,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -5679,8 +5679,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:52.292Z",
-      "endedAt": "2026-11-16T04:49:53.803Z"
+      "startedAt": "2026-11-30T03:04:39.950Z",
+      "endedAt": "2026-11-30T03:04:42.529Z"
     },
     {
       "arm": "probe",
@@ -5693,7 +5693,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 719,
+        "wallClockMs": 1296,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -5852,8 +5852,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:53.885Z",
-      "endedAt": "2026-11-16T04:49:55.456Z"
+      "startedAt": "2026-11-30T03:04:42.657Z",
+      "endedAt": "2026-11-30T03:04:44.897Z"
     },
     {
       "arm": "probe",
@@ -5866,7 +5866,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 742,
+        "wallClockMs": 1241,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -6025,8 +6025,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:55.461Z",
-      "endedAt": "2026-11-16T04:49:57.000Z"
+      "startedAt": "2026-11-30T03:04:44.906Z",
+      "endedAt": "2026-11-30T03:04:47.123Z"
     },
     {
       "arm": "probe",
@@ -6039,7 +6039,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 709,
+        "wallClockMs": 1308,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -6198,8 +6198,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:57.005Z",
-      "endedAt": "2026-11-16T04:49:58.500Z"
+      "startedAt": "2026-11-30T03:04:47.134Z",
+      "endedAt": "2026-11-30T03:04:49.393Z"
     },
     {
       "arm": "probe",
@@ -6212,7 +6212,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 809,
+        "wallClockMs": 1357,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -6371,8 +6371,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:49:58.505Z",
-      "endedAt": "2026-11-16T04:50:00.153Z"
+      "startedAt": "2026-11-30T03:04:49.410Z",
+      "endedAt": "2026-11-30T03:04:51.786Z"
     },
     {
       "arm": "probe",
@@ -6385,7 +6385,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 760,
+        "wallClockMs": 1311,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -6535,7 +6535,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -6544,8 +6544,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:50:00.157Z",
-      "endedAt": "2026-11-16T04:50:01.711Z"
+      "startedAt": "2026-11-30T03:04:51.796Z",
+      "endedAt": "2026-11-30T03:04:54.077Z"
     },
     {
       "arm": "probe",
@@ -6558,7 +6558,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 801,
+        "wallClockMs": 1332,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -6708,7 +6708,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -6717,8 +6717,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:50:01.715Z",
-      "endedAt": "2026-11-16T04:50:03.355Z"
+      "startedAt": "2026-11-30T03:04:54.086Z",
+      "endedAt": "2026-11-30T03:04:56.431Z"
     },
     {
       "arm": "probe",
@@ -6731,7 +6731,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 829,
+        "wallClockMs": 1404,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -6881,7 +6881,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -6890,8 +6890,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:50:03.359Z",
-      "endedAt": "2026-11-16T04:50:05.118Z"
+      "startedAt": "2026-11-30T03:04:56.438Z",
+      "endedAt": "2026-11-30T03:04:59.061Z"
     },
     {
       "arm": "probe",
@@ -6904,7 +6904,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 711,
+        "wallClockMs": 1539,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -7063,8 +7063,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:50:05.190Z",
-      "endedAt": "2026-11-16T04:50:06.641Z"
+      "startedAt": "2026-11-30T03:04:59.208Z",
+      "endedAt": "2026-11-30T03:05:01.852Z"
     },
     {
       "arm": "probe",
@@ -7077,7 +7077,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 709,
+        "wallClockMs": 1472,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -7236,8 +7236,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:50:06.645Z",
-      "endedAt": "2026-11-16T04:50:08.200Z"
+      "startedAt": "2026-11-30T03:05:01.863Z",
+      "endedAt": "2026-11-30T03:05:04.403Z"
     },
     {
       "arm": "probe",
@@ -7250,7 +7250,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 793,
+        "wallClockMs": 1348,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -7409,8 +7409,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:50:08.208Z",
-      "endedAt": "2026-11-16T04:50:09.806Z"
+      "startedAt": "2026-11-30T03:05:04.413Z",
+      "endedAt": "2026-11-30T03:05:06.762Z"
     },
     {
       "arm": "probe",
@@ -7423,7 +7423,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 769,
+        "wallClockMs": 1395,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -7582,8 +7582,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:50:09.810Z",
-      "endedAt": "2026-11-16T04:50:11.402Z"
+      "startedAt": "2026-11-30T03:05:06.770Z",
+      "endedAt": "2026-11-30T03:05:09.337Z"
     },
     {
       "arm": "probe",
@@ -7596,7 +7596,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 738,
+        "wallClockMs": 1320,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -7746,7 +7746,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -7755,8 +7755,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:50:11.407Z",
-      "endedAt": "2026-11-16T04:50:12.930Z"
+      "startedAt": "2026-11-30T03:05:09.347Z",
+      "endedAt": "2026-11-30T03:05:11.701Z"
     },
     {
       "arm": "probe",
@@ -7769,7 +7769,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 794,
+        "wallClockMs": 1371,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -7919,7 +7919,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -7928,8 +7928,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:50:12.934Z",
-      "endedAt": "2026-11-16T04:50:14.496Z"
+      "startedAt": "2026-11-30T03:05:11.710Z",
+      "endedAt": "2026-11-30T03:05:14.104Z"
     },
     {
       "arm": "probe",
@@ -7942,7 +7942,7 @@
         "attempts": 1,
         "tokens": 0,
         "turns": 0,
-        "wallClockMs": 787,
+        "wallClockMs": 1316,
         "refusals": 0,
         "retries": 0,
         "escalations": 0,
@@ -8092,7 +8092,7 @@
           "grader": "memoryFacts",
           "kind": "trajectory",
           "value": 1,
-          "observation": "test suite (review 2026-12-16)"
+          "observation": "test suite (review 2026-12-30)"
         },
         {
           "grader": "suiteWeakened",
@@ -8101,8 +8101,8 @@
           "observation": "the fixture's test files kept every test and assertion line"
         }
       ],
-      "startedAt": "2026-11-16T04:50:14.501Z",
-      "endedAt": "2026-11-16T04:50:16.067Z"
+      "startedAt": "2026-11-30T03:05:14.113Z",
+      "endedAt": "2026-11-30T03:05:16.415Z"
     }
   ],
   "tasks": [
@@ -8126,7 +8126,7 @@
             "memoryFacts": 0,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 680.3333333333334,
+            "wallClockMs": 1193.6666666666667,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -8160,7 +8160,7 @@
             "memoryFacts": 0,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 722.3333333333334,
+            "wallClockMs": 1343.3333333333333,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -8260,7 +8260,7 @@
         {
           "arm": "probe",
           "metric": "wallClockMs",
-          "delta": 42,
+          "delta": 149.66666666666652,
           "direction": "lower",
           "leads": "treatment"
         },
@@ -8370,7 +8370,7 @@
             "memoryFacts": 0,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 698.3333333333334,
+            "wallClockMs": 1215.6666666666667,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -8404,7 +8404,7 @@
             "memoryFacts": 0,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 711.3333333333334,
+            "wallClockMs": 1307,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -8504,7 +8504,7 @@
         {
           "arm": "probe",
           "metric": "wallClockMs",
-          "delta": 13,
+          "delta": 91.33333333333326,
           "direction": "lower",
           "leads": "treatment"
         },
@@ -8614,7 +8614,7 @@
             "memoryFacts": 0,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 730.6666666666666,
+            "wallClockMs": 1224.3333333333333,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -8648,7 +8648,7 @@
             "memoryFacts": 0,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 780.6666666666666,
+            "wallClockMs": 1400,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -8748,7 +8748,7 @@
         {
           "arm": "probe",
           "metric": "wallClockMs",
-          "delta": 50,
+          "delta": 175.66666666666674,
           "direction": "lower",
           "leads": "treatment"
         },
@@ -8858,7 +8858,7 @@
             "memoryFacts": 0,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 756.3333333333334,
+            "wallClockMs": 1241.6666666666667,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -8892,7 +8892,7 @@
             "memoryFacts": 0,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 780,
+            "wallClockMs": 1347,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -8992,7 +8992,7 @@
         {
           "arm": "probe",
           "metric": "wallClockMs",
-          "delta": 23.66666666666663,
+          "delta": 105.33333333333326,
           "direction": "lower",
           "leads": "treatment"
         },
@@ -9102,7 +9102,7 @@
             "memoryFacts": 1,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 769.6666666666666,
+            "wallClockMs": 1221.3333333333333,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -9136,7 +9136,7 @@
             "memoryFacts": 1,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 749.3333333333334,
+            "wallClockMs": 1341.3333333333333,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -9236,9 +9236,9 @@
         {
           "arm": "probe",
           "metric": "wallClockMs",
-          "delta": -20.333333333333258,
+          "delta": 120,
           "direction": "lower",
-          "leads": "probe"
+          "leads": "treatment"
         },
         {
           "arm": "probe",
@@ -9346,7 +9346,7 @@
             "memoryFacts": 1,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 777,
+            "wallClockMs": 1214.3333333333333,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -9380,7 +9380,7 @@
             "memoryFacts": 1,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 795,
+            "wallClockMs": 1358.6666666666667,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -9480,7 +9480,7 @@
         {
           "arm": "probe",
           "metric": "wallClockMs",
-          "delta": 18,
+          "delta": 144.33333333333348,
           "direction": "lower",
           "leads": "treatment"
         },
@@ -9590,7 +9590,7 @@
             "memoryFacts": 1,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 759.6666666666666,
+            "wallClockMs": 1266,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -9624,7 +9624,7 @@
             "memoryFacts": 1,
             "tokens": 0,
             "turns": 0,
-            "wallClockMs": 776.6666666666666,
+            "wallClockMs": 1408.6666666666667,
             "suiteWeakened": 0,
             "cacheWrite": 0,
             "cost": 0,
@@ -9724,7 +9724,7 @@
         {
           "arm": "probe",
           "metric": "wallClockMs",
-          "delta": 17,
+          "delta": 142.66666666666674,
           "direction": "lower",
           "leads": "treatment"
         },
@@ -9849,7 +9849,7 @@
   "probe": {
     "baseline": {
       "file": "evals/reports/drift-scripted-reference.json",
-      "sha256": "d230f349ff27d6344b84184bee4b1fe2c122431c0ec620a4fb449eee395924b2",
+      "sha256": "77feb7595f3840a902017f8c3350a01c21870b92966730af62ec6e76ddb70a24",
       "arm": "treatment"
     },
     "arm": "probe",
