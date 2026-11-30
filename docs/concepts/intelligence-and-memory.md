@@ -277,14 +277,16 @@ to run into:
 - A memory entry is text. Nothing checks that a fact is true or current, or that it is
   about the environment rather than a preference. The expiry limits how long a wrong
   fact lives, and review is a person's job. The scope is whatever the writer claims,
-  and an unscoped fact is sent to every unit, so a large store crowds the prompt before
-  the 90-day limit retires anything.
+  and `PolicyDefinitionSchema.memory.maxChars` (`MEMORY_CONTEXT_MAX_CHARS = 4000`, with
+  `doctor` warnings and a Pi advisory signal) bounds prompt rendering rather than letting
+  unbounded growth crowd every prompt.
 - Retraction names a person but does not authenticate one. The `--by` name is checked
   against the interaction policy and not verified further.
-- Nothing produces a prediction yet. `report_intelligence` does not take the block, and
-  no command records one by hand; a person appends the signal, or the reflector will.
-  A signal's `confidence` is recorded and never calibrated until the instrument record
-  kind exists.
+- `packages/reflector` (`#108` slices 4–5) provides the first read-only producer of
+  predictions and `harness-edit` proposals (`--emit` to `signals.ndjson`); `report_intelligence`
+  itself does not take a prediction block. `InstrumentRecordSchema`, `registry/instruments/closure-base-rate.json`,
+  and `instrumentHeldOutScore` are registered (DEBT row 48 was paid), while live S4 calibration
+  and `#49`'s judged diagnostics still wait on declared judge cards.
 - A disconfirmed probe can no longer be accepted on its bet: the person may reject it,
   re-propose it with a new prediction, or carry the change as a plain proposal that bets
   on nothing, and the record says which.

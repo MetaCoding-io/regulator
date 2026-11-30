@@ -737,3 +737,22 @@ test("`regulator upgrade` from the outside (#53): --check prints the plan and ch
   assert.equal(r.code, 0, r.stderr);
   assert.match(r.stdout, /^nothing to upgrade: the instance is at 0\.1\.3 \([0-9a-f]{7}\), which is the installed definition; nothing to do\n$/);
 });
+
+test("regulator misses projects the seam ledger in text and --json without changing anything", async (t) => {
+  const { mkdtemp, rm } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(path.join(tmpdir(), "regulator-cli-misses-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  let r = await regulator(dir, "fixture", "app");
+  assert.equal(r.code, 0, r.stderr);
+  const app = path.join(dir, "app");
+  r = await regulator(app, "misses");
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /seam ledger\b/i);
+  assert.match(r.stdout, /totals:/i);
+  r = await regulator(app, "misses", "--json");
+  assert.equal(r.code, 0, r.stderr);
+  const parsed = JSON.parse(r.stdout) as { units: unknown[]; totals: { units: number; crossings: number; misses: number } };
+  assert.ok(Array.isArray(parsed.units));
+  assert.equal(typeof parsed.totals.misses, "number");
+});

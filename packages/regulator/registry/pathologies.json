@@ -454,7 +454,7 @@
         "notes": []
       },
       "reproducedBy": "the committed probe report, `drift-probe-scripted-reference.json`, and `predictions.test.ts`",
-      "notAbsorbed": "nothing produces a prediction yet, since the reflector is not built, and a judged metric waits on the instrument record kind (DEBT row 48)"
+      "notAbsorbed": "packages/reflector provides the read-only vertical slice producing predictions and harness-edits, and DEBT row 48 was paid with InstrumentRecordSchema and closure-base-rate.json; live S4 reflector calibration and #49's judged metrics still wait on declared judge cards (DEBT row 40)"
     },
     {
       "id": "channel-without-transduction",

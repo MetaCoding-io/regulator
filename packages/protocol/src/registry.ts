@@ -39,7 +39,7 @@ export const ENFORCEMENT_POINTS = {
   loop: ["runUnit", "auditUnit", "runHostChecks", "routeUnit", "closeUnit", "driveUnit", "routeAndDeliver", "resolvePredictions", "startUnit", "finishUnit"],
   /** A `regulator` subcommand, as the usage line spells it. */
   cli: [
-    "status", "fixture", "unit start", "unit finish", "unit status", "contract check", "unit dispatch", "unit drive", "unit route", "unit show", "unit close",
+    "status", "misses", "fixture", "unit start", "unit finish", "unit status", "contract check", "unit dispatch", "unit drive", "unit route", "unit show", "unit close",
     "unit accept", "unit evidence", "effects", "obligations", "obligation show", "obligation ack", "obligation resolve", "obligation escalate", "signals route",
     "memory", "memory retract", "identity accept", "identity reject", "answer", "remind", "init", "doctor", "watch", "identity promote", "eval", "spans",
     "review", "check", "docs", "advice accept", "advice reject", "advice promote", "upgrade",

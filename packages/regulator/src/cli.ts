@@ -10,6 +10,7 @@
  *                                                         add the ignore line, print the migration note of every version crossed, record the committed report the
  *                                                         target revision was checked against, rewrite the manifest and commit on the base branch; --check prints the plan
  *   regulator status [--definition <dir>] [--instance <dir>] [--json]   a read-only projection of the definition and the instance (what the control room renders)
+ *   regulator misses [--unit <id>] [--instance <dir>] [--definition <dir>] [--json]   read-only seam ledger: what crossed each handoff seam beside its handoffMisses counts
  *   regulator check [--today <date>]   validate the registry and the rest of the definition; exit 1 on a problem or an overdue review date
  *   regulator docs [--write | --check]   render REGULATORS.md, BOUNDARY.md and VIABILITY.md from the registry records, and the
  *                                        pathology catalog's tables from registry/pathologies.json
@@ -92,7 +93,7 @@ import { AuditLog, EffectJournal, ExecutionStore, IDENTITY_FILES, MemoryStore, O
 import { ConsumerSchema, DispositionSchema, UNINTERPRETED_BY, UNINTERPRETED_MARKER, assertValid, describeToolchain, isEvalReport, isUninterpreted, isBuiltInMetric, isCommandRunner, isHarnessEdit, metricNames, runnerOf, type Disposition, type HarnessEdit, type ObligationState, type Severity, type WorkContract, type WorkloadDefinition } from "@metacoding.io/regulator-protocol";
 import { deliverPending, remindDue, watchOutbox } from "./deliver.js";
 import { doctor, initInstance, readManifest, upgradeInstance } from "./instance.js";
-import { readStatus, renderStatusText, unitWhy } from "./status.js";
+import { readSeamLedger, readStatus, renderSeamLedgerText, renderStatusText, unitWhy } from "./status.js";
 import { INTERACTION_POLICY_PATH, loadInteractionPolicy } from "./interaction-policy.js";
 import { INTELLIGENCE_POLICY_PATH, loadIntelligencePolicy, loadIntelligencePolicyIfPresent } from "./intelligence-policy.js";
 import { REPORTS_DIR, ablationCoverage, loadSuite, runProbe, runSuite, unavailablePrimaries } from "./evals.js";
@@ -119,7 +120,7 @@ const flag = (name: string): string | undefined => {
   return i >= 0 ? rest[i + 1] : undefined;
 };
 const usage = () => {
-  console.error("usage: regulator status [--definition <dir>] [--instance <dir>] [--json] | fixture <dest> [--oscillation | --injection | --poisoned-memory | --finance | --portfolio] | unit start <id> [--type <unitType>] [--workload <name>] [--ttl <minutes>] [--host <package>] [--definition <dir>] | unit finish <id> | unit status | contract check <file> | unit dispatch <contract.json> [--policy <file>] [--routing <file>] [--host <package>] [--definition <dir>] [--quiet] | unit drive <contract.json> [--policy <file>] [--recovery <file>] [--routing <file>] [--definition <dir>] | unit route <id> [--definition <dir>] | unit show <id> | unit close <id> [--definition <dir>] | unit accept <id> <criterion> --by <who> [--reject] [--note <text>] | unit evidence <id> | effects | obligations [--all] | obligation show <id> | obligation ack <id> --by <who> [--note <text>] | obligation resolve <id> --by <who> --disposition <d> --rationale <text> | obligation escalate <id> --by <who> --to <consumer> --rationale <text> | signals route | memory [--all] | memory retract <id> --by <who> --reason <text> | identity accept <obligation> --by <who> --file <name>.md --from <path> --rationale <text> | identity reject <obligation> --by <who> --rationale <text> | answer <obligation> --by <who> --answer <text> [--amend <json>] | remind | init [<dir>] [--writable a/,b/] [--protected x/] [--by <who>] | doctor [--json] [--today <date>] | upgrade [--by <who>] [--check] [--definition <dir>] | watch [--once] [--interval <ms>] [--workload <name>] [--intelligence <file>] [--exec <cmd>...] | identity promote <file>.md --by <who> --rationale <text> [--definition <dir>] | eval <suite.json> [--behaviour <name>] [--arm <name>] [--reps <n>] [--out <file>] [--interpretation <file>] [--by <who>] [--keep] [--host <package>] [--policy <file>] [--writable a/,b/] [--protected x/] [--accept-fallback] | spans [--json] | review [--due] [--within <days>] | check [--today <date>] | docs [--write | --check] | eval <suite.json> --probe <report.json> --advice <profile>=<file> [--obligation <id> [--instance <dir>] | --arm <name> [--probe-arm <name>]] | advice accept <obligation> --by <who> [--file <profile>.md] --from <path> --rationale <text> [--definition <dir>] | advice reject <obligation> --by <who> --rationale <text> | advice promote <profile>.md --by <who> --rationale <text> [--definition <dir>]");
+  console.error("usage: regulator status [--definition <dir>] [--instance <dir>] [--json] | misses [--unit <id>] [--instance <dir>] [--definition <dir>] [--json] | fixture <dest> [--oscillation | --injection | --poisoned-memory | --finance | --portfolio] | unit start <id> [--type <unitType>] [--workload <name>] [--ttl <minutes>] [--host <package>] [--definition <dir>] | unit finish <id> | unit status | contract check <file> | unit dispatch <contract.json> [--policy <file>] [--routing <file>] [--host <package>] [--definition <dir>] [--quiet] | unit drive <contract.json> [--policy <file>] [--recovery <file>] [--routing <file>] [--definition <dir>] | unit route <id> [--definition <dir>] | unit show <id> | unit close <id> [--definition <dir>] | unit accept <id> <criterion> --by <who> [--reject] [--note <text>] | unit evidence <id> | effects | obligations [--all] | obligation show <id> | obligation ack <id> --by <who> [--note <text>] | obligation resolve <id> --by <who> --disposition <d> --rationale <text> | obligation escalate <id> --by <who> --to <consumer> --rationale <text> | signals route | memory [--all] | memory retract <id> --by <who> --reason <text> | identity accept <obligation> --by <who> --file <name>.md --from <path> --rationale <text> | identity reject <obligation> --by <who> --rationale <text> | answer <obligation> --by <who> --answer <text> [--amend <json>] | remind | init [<dir>] [--writable a/,b/] [--protected x/] [--by <who>] | doctor [--json] [--today <date>] | upgrade [--by <who>] [--check] [--definition <dir>] | watch [--once] [--interval <ms>] [--workload <name>] [--intelligence <file>] [--exec <cmd>...] | identity promote <file>.md --by <who> --rationale <text> [--definition <dir>] | eval <suite.json> [--behaviour <name>] [--arm <name>] [--reps <n>] [--out <file>] [--interpretation <file>] [--by <who>] [--keep] [--host <package>] [--policy <file>] [--writable a/,b/] [--protected x/] [--accept-fallback] | spans [--json] | review [--due] [--within <days>] | check [--today <date>] | docs [--write | --check] | eval <suite.json> --probe <report.json> --advice <profile>=<file> [--obligation <id> [--instance <dir>] | --arm <name> [--probe-arm <name>]] | advice accept <obligation> --by <who> [--file <profile>.md] --from <path> --rationale <text> [--definition <dir>] | advice reject <obligation> --by <who> --rationale <text> | advice promote <profile>.md --by <who> --rationale <text> [--definition <dir>]");
   process.exit(2);
 };
 const resolveDefRoot = async (): Promise<string> => {
@@ -874,6 +875,19 @@ ${rationale}`]]) {
       for (const s of spans) console.log(`${s.startTime.slice(0, 19)}  ${s.parentSpanId ? "  " : ""}${s.name.padEnd(36)} ${s.status.padEnd(6)} ${s.attributes["vsm.regulator.id"] ?? ""}${s.attributes["vsm.redacted"] === true ? "  [redacted]" : ""}`);
       console.log(`${spans.length} span(s), ${new Set(spans.map((s) => s.traceId)).size} trace(s)`);
     }
+  } else if (command === "misses") {
+    const args = [sub, ...rest].filter((a): a is string => a !== undefined);
+    const missFlag = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args[i + 1] : undefined; };
+    const definitionDir = missFlag("definition");
+    const instanceDir = missFlag("instance") ?? process.cwd();
+    const unitId = missFlag("unit");
+    const view = await readSeamLedger({
+      instanceDir,
+      ...(unitId === undefined ? {} : { unitId }),
+      ...(definitionDir === undefined ? {} : { definitionDir }),
+    });
+    if (args.includes("--json")) process.stdout.write(`${JSON.stringify(view, null, 2)}\n`);
+    else process.stdout.write(renderSeamLedgerText(view));
   } else if (command === "review") {
     const { reviewDue } = await import("@metacoding.io/regulator-core");
     const { records } = await loadRegistry(path.join(labRoot, "registry"));

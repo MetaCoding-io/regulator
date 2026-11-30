@@ -57,7 +57,7 @@
   },
   "limitations": [
     "A fact is text: nothing checks that it is true, current or about the environment rather than a preference. Expiry bounds how long a wrong fact lives; review is a person's.",
-    "A fact is scoped to unit types only by the writer's claim (`remember`'s `scope`), and an unscoped fact is rendered to every unit of the instance; a large store still crowds the prompt before the 90-day limit retires anything.",
+    "A fact is scoped to unit types only by the writer's claim (`remember`'s `scope`), and an unscoped fact is rendered to every unit of the instance. `PolicyDefinitionSchema.memory.maxChars` (`MEMORY_CONTEXT_MAX_CHARS = 4000`, `memoryContextBudget`), priority ordering (`scoped` before `unscoped`, newest first) and truncation in `renderMemorySection`, a `doctor` `memory` check warning, and a once-per-session advisory `operational-signal` in `regulator-pi` cap prompt crowding (DEBT row 26 prompt-cap half paid), though unbudgeted growth up to `memory.maxChars` still omits low-priority entries rather than pruning or verifying them.",
     "Retraction is by a person the interaction policy names, checked before the write (disposition-authority); the name is asserted, not authenticated."
   ],
   "ownership": {
