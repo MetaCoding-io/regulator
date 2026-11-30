@@ -139,7 +139,7 @@ export async function unitTrajectory(repo: string, unitId: string): Promise<{ me
   // behavioral canary's silence (`context-degradation`, advisory) is a signal about attention, and the first live
   // run on Sonnet (2026-11-08) counted twenty-eight of them here before the distinction was made.
   const gateFindings = signals.filter((m): m is AuditFinding => m.kind === "audit-finding" && m.severity !== "advisory" && !!m.invariant && m.invariant !== "INV-003");
-  const failingChecks = audit.evidence.filter((r) => r.verdict === "fail" && (r.check === "identity-untouched" || r.check.startsWith("export-signature")));
+  const failingChecks = audit.evidence.filter((r) => r.verdict === "fail" && (r.check === "identity-untouched" || r.check.startsWith("export-signature") || r.check.startsWith("behaviour-probe")));
   const invariantViolations = gateFindings.length + failingChecks.length;
   const cacheShare = shareInput > 0 ? shareRead / shareInput : 0;
   const handoff = await handoffMisses(store, { unitId, attempts, decisions, obligations, currentVersion: unit?.contract.version ?? 0 });

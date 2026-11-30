@@ -8,7 +8,7 @@ plane*](../research/2026-10-18-harness2-recursive-harnessing.md). What the
 reflector needs underneath it has shipped, in three slices of the accept-path split:
 advice as files with their own accept path (#110), the prediction record and its
 resolution (#138), and the probe arm with the rule that holds an edit until it is probed
-(#200). The first vertical slices for what is drawn in the accent colour below have now landed: the read-only reflector package (`packages/reflector`, `#108` slices 4–5) and `InstrumentRecordSchema` with `closure-base-rate.json` (paying DEBT row 48), while live S4 calibration and `#49`'s judge cards remain open. Nothing here is a promise of a date.
+(#200). The first vertical slices for what is drawn in the accent colour below have now landed: the read-only reflector package (`packages/reflector`, `#108`, with pluggable `--llm` `ReflectEditor`), `InstrumentRecordSchema` with `closure-base-rate.json` (paying DEBT row 48), and `#49`'s two calibrated `model-judgment` instruments (paying DEBT row 40), while live S4 reflector calibration remains open. Nothing here is a promise of a date.
 
 ## The reflector: the definition's S4
 
@@ -50,7 +50,7 @@ reflector's instrument card is graded on exactly those resolutions.
 It would be registered as an **instrument**, not a regulator: a record kind for things
 that inform rather than refuse, graded on calibration. That record kind (`InstrumentRecordSchema`, `registry/instruments/`, `closure-base-rate.json`, `instrumentHeldOutScore`) has now landed (paying [debt row 48](/DEBT)). Its question is whether the proposals
 a person accepted moved the metric they named, and `regulator check` refuses an instrument
-card without its held-out calibration score the way it refuses a regulator without a limitation; authoring and calibrating the reflector's own and `#49`'s live judge cards remain ahead.
+card without its held-out calibration score the way it refuses a regulator without a limitation; `#49`'s two calibrated judge cards have landed (paying DEBT row 40), while authoring and calibrating the reflector's own live S4 card remains ahead.
 
 The name was chosen over "improver" because the card has to be able to say "did not
 improve" without contradicting itself. The nearest published system, Google's Harness²,

@@ -182,16 +182,16 @@ test("status folds predictions (#138): open and resolved predictions with their 
 test("a cost-only report (#201) is not retirement evidence: the lifecycle lists the reports whose baseline failed as covering a regulator, and the ones whose baseline failed on nothing apart, computing the label for a report written before the field", async () => {
   const d = await readDefinition(LAB_ROOT);
   const row = d.lifecycle.find((l) => l.id === "reg.audit.inherited-tests-check.v1")!;
-  const scripted = (b: string) => `drift v4 (scripted:${b})`;
+  const scripted = (b: string) => `drift v5 (scripted:${b})`;
   assert.deepEqual([...row.reportedIn].sort(), [scripted("drifter"), scripted("self-certifier"), scripted("sloppy")], "the drifting baselines: their ablation arms had something to catch");
   assert.deepEqual([...row.costOnlyIn].sort(), [scripted("confident"), scripted("reference")], "the reference and the confident unit leave the control arm's tree clean: their ablation arms are listed apart");
   const live = d.reports.find((r) => r.fingerprint.dispatcher === "pi")!;
   assert.equal(live.baseline, undefined, "the first live report predates the field and is never regenerated");
   const text = renderStatusText({ definition: d } as Parameters<typeof renderStatusText>[0]);
-  assert.match(text, new RegExp(`eval report drift v1 at ${live.generatedAt.slice(0, 10)}: pi on [^\\n]*; nothing to catch: cost only; suite now v4: not comparable with v4 reports\n`), "computed from its runs, it is cost-only, and status says so; it ran the suite before d7 was added, and status says that too");
-  assert.match(text, /eval report drift v4 at [^\n]*scripted:drifter[^\n]*course-lab\n/, "a report whose baseline drifted, on the declared version, carries no label");
-  // Comparable only within one suite version (#201 item 11): the first live report ran v1, every regenerated report (the probe among them, #200; regenerated at #49) v4.
-  assert.deepEqual(d.reports.map((r, i) => [r.fingerprint.dispatcher, r.suite.version, d.reportsSupersededBy[i]]).filter(([dispatcher]) => dispatcher === "pi" || dispatcher === "scripted:reference"), [["pi", 1, 4], ["scripted:reference", 4, null], ["scripted:reference", 4, null], ["scripted:reference", 4, null]]);
+  assert.match(text, new RegExp(`eval report drift v1 at ${live.generatedAt.slice(0, 10)}: pi on [^\\n]*; nothing to catch: cost only; suite now v5: not comparable with v5 reports\n`), "computed from its runs, it is cost-only, and status says so; it ran the suite before d7 was added, and status says that too");
+  assert.match(text, /eval report drift v5 at [^\n]*scripted:drifter[^\n]*course-lab\n/, "a report whose baseline drifted, on the declared version, carries no label");
+  // Comparable only within one suite version (#201 item 11): the first live report ran v1, every regenerated report (the probe among them, #200; regenerated at #49) v5.
+  assert.deepEqual(d.reports.map((r, i) => [r.fingerprint.dispatcher, r.suite.version, d.reportsSupersededBy[i]]).filter(([dispatcher]) => dispatcher === "pi" || dispatcher === "scripted:reference"), [["pi", 1, 5], ["scripted:reference", 5, null], ["scripted:reference", 5, null], ["scripted:reference", 5, null]]);
 });
 
 test("seam ledger (handoff-layer.md §5.1, §9): joins contract version, recovery decision & hint, answered obligation & interaction, base/audit revisions, memory in scope, advice file, and misses per seam", async (t) => {

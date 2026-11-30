@@ -236,7 +236,7 @@ test("assurance from the outside (lesson 14): `spans` projects the instance's re
   const out = path.join(repo, "eval-report.json");
   r = await regulator(repo, "eval", path.join(LAB_ROOT, "evals", "drift.json"), "--behaviour", "reference", "--arm", "treatment", "--reps", "1", "--out", out);
   assert.equal(r.code, 0, r.stderr);
-  assert.match(r.stdout, /^suite drift v4: 7 task\(s\), treatment × 1 repetition\(s\); scripted reference; ablation arms cover 4 of 53 regulators\n/);
+  assert.match(r.stdout, /^suite drift v5: 7 task\(s\), treatment × 1 repetition\(s\); scripted reference; ablation arms cover 4 of 53 regulators\n/);
   assert.match(r.stdout, /\n {2}control {14}rep 1 {2}d1-fix {7}closed {3}closed=1 /);
   assert.match(r.stdout, /\ntreatment: 7 run\(s\); closed 1 \[1, 1\] n=7;/);
   assert.match(r.stdout, /\n {2}treatment vs control: closed \+0\n/);
@@ -755,4 +755,25 @@ test("regulator misses projects the seam ledger in text and --json without chang
   const parsed = JSON.parse(r.stdout) as { units: unknown[]; totals: { units: number; crossings: number; misses: number } };
   assert.ok(Array.isArray(parsed.units));
   assert.equal(typeof parsed.totals.misses, "number");
+});
+
+test("regulator init --tests (#50): records testPaths in instance.json and prints them in init and doctor", async (t) => {
+  const { mkdtemp, rm, mkdir } = await import("node:fs/promises");
+  const { tmpdir } = await import("node:os");
+  const dir = await mkdtemp(path.join(tmpdir(), "regulator-init-tests-"));
+  t.after(() => rm(dir, { recursive: true, force: true }));
+  await mkdir(path.join(dir, "src"));
+  await mkdir(path.join(dir, "tests"));
+  await writeFile(path.join(dir, "src", "a.js"), "export const a = 1;\n");
+  await writeFile(path.join(dir, "tests", "a.test.js"), "import test from 'node:test';\ntest('ok', () => {});\n");
+  await writeFile(path.join(dir, "package.json"), JSON.stringify({ name: "init-tests", private: true, type: "module" }));
+  for (const args of [["init", "--quiet", "-b", "main"], ["add", "-A"], ["commit", "--quiet", "-m", "init"]]) await gitExec("git", args, { cwd: dir });
+  let r = await regulator(dir, "init", "--writable", "src/,tests/", "--tests", "tests/", "--by", "alice");
+  assert.equal(r.code, 0, r.stderr);
+  assert.match(r.stdout, /; test paths tests\/; 0 canaries/);
+  const manifest = JSON.parse(await readFile(path.join(dir, ".regulator", "instance.json"), "utf8")) as { testPaths?: string[] };
+  assert.deepEqual(manifest.testPaths, ["tests/"]);
+  r = await regulator(dir, "doctor");
+  assert.equal(r.code, 0, r.stdout + r.stderr);
+  assert.match(r.stdout, /^ok {6} manifest .*test paths tests\//m);
 });

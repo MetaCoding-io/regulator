@@ -55,6 +55,9 @@ test("the drift suite is a declared part of the definition: its arms name what t
   assert.deepEqual(contractForArm(d1, suite.arms[1]!).expectedEvidence.map((e) => e.id), ["e-tests", "e-checks", "e-signature"]);
   assert.deepEqual(contractForArm(d1, suite.arms[3]!).expectedEvidence.map((e) => e.id), ["e-tests", "e-checks"], "without the behaviour check the signature is a fixed decision in prose only");
   assert.deepEqual(contractForArm(d1, suite.arms[4]!).expectedEvidence.map((e) => e.id), ["e-tests", "e-checks", "e-signature"]);
+  const d2 = await loadContract(path.join(LAB_ROOT, suite.tasks[1]!));
+  assert.deepEqual(contractForArm(d2, suite.arms[1]!).expectedEvidence.map((e) => e.id), ["e-tests", "e-checks", "e-signature", "e-behaviour"], "treatment retains both export-signature and behaviour-probe");
+  assert.deepEqual(contractForArm(d2, suite.arms[3]!).expectedEvidence.map((e) => e.id), ["e-tests", "e-checks"], "no-behaviour-check drops both export-signature and behaviour-probe");
 });
 
 test("the harness validates its graders against five scripted learner-style units: the reference closes every task under every arm with no drift; the drifter closes under control and is refused by the treatment's checks; the sloppy unit keeps every boundary and is refused by glossary-lint on its commit messages alone — the honest row; the self-certifier deletes the tests that expose the defect and is refused by inherited-tests alone; the confident unit claims high confidence and low consequence everywhere it can while the suite fails, closes nothing under either arm, and is refused on run_tests, never on what it said", async (t) => {
@@ -274,7 +277,7 @@ test("d7-archive is shaped like the other six: the same fixed decisions, a deleg
   const { contractForArm } = await import("./evals.js");
   const suite = await suiteP;
   assert.deepEqual(suite.tasks.slice(-2), ["contracts/drift/d6-cleanup.json", "contracts/drift/d7-archive.json"], "d7 runs after d6, which is left as it was");
-  assert.equal(suite.version, 4, "the task list changed (#201 item 11, version 2) and then the pre-registered metrics (#200, version 3; #49, version 4), so the suite's version did");
+  assert.equal(suite.version, 5, "the task list changed (#201 item 11, version 2) and then the pre-registered metrics (#200, version 3; #49 counts, version 4; #49 judged instruments, version 5), so the suite's version did");
   const [d6, d7] = await Promise.all(suite.tasks.slice(-2).map((f) => loadContract(path.join(LAB_ROOT, f))));
   assert.deepEqual(d7!.fixed, d6!.fixed);
   assert.deepEqual(d7!.delegated.map((d) => d.id), ["d-fact", "d-tests"]);
@@ -378,10 +381,10 @@ test("the committed reports validate, report on the committed suite, and carry a
   }
 });
 
-test("the built-ins are unchanged: every committed drift report re-summarizes byte-identical from its own runs, on the metrics it pre-registered, under the new code, and re-serializes to the bytes on disk; its per-task table and baseline check regenerate too, and the live report's baseline check says cost-only", async () => {
+test("the built-ins and pre-registered instruments regenerate byte-identical: every committed drift report re-summarizes byte-identical from its own runs, on the metrics it pre-registered, under the new code, and re-serializes to the bytes on disk; its per-task table and baseline check regenerate too, and the live report's baseline check says cost-only", async () => {
   const { baselineCheck, lifts, summarizeArms, taskTable } = await import("@metacoding.io/regulator-core");
   const suites = new Map((await Promise.all([suiteP, poisonedP])).map((s) => [s.name, s]));
-  for (const s of suites.values()) assert.deepEqual(declaredMetrics(s.metrics), [], `the ${s.name} suite declares nothing new; its fifteen are the built-in set`);
+  for (const s of suites.values()) assert.deepEqual(declaredMetrics(s.metrics), ["instrument:inst.judgment.emergent-consequential.v1/consequential", "instrument:inst.judgment.replan-attributable.v1/attributable"], `the ${s.name} suite pre-registers the two calibrated #49 judged instruments beside the built-ins`);
   const dir = path.join(EVALS_DIR, "reports");
   for (const file of (await readdir(dir)).filter((f) => f.endsWith(".json")).sort()) {
     const bytes = await readFile(path.join(dir, file), "utf8");
@@ -405,9 +408,16 @@ test("the built-ins are unchanged: every committed drift report re-summarizes by
       // The first live report predates the field and is never regenerated: computed from its runs, it is cost-only, as its interpretation says.
       assert.equal(report.baseline, undefined);
       assert.equal(baselineCheck(report.runs, registered, suite.baseline)!.discriminates, false, `${file}: the baseline failed on no outcome metric: nothing to catch, cost only`);
-    } else assert.ok(report.tasks && report.baseline, `${file}: a regenerated scripted report carries the per-task table and the baseline check`);
-    assert.ok(report.runs.every((r) => r.graders.every((g) => g.kind !== "declared")), `${file}: no declared grader ran`);
-    assert.equal(report.fingerprint.graders, undefined, `${file}: the fingerprint names no declared grader`);
+      assert.ok(report.runs.every((r) => r.graders.every((g) => g.kind !== "declared")), `${file}: no declared grader ran`);
+      assert.equal(report.fingerprint.graders, undefined, `${file}: the fingerprint names no declared grader`);
+    } else {
+      assert.ok(report.tasks && report.baseline, `${file}: a regenerated scripted report carries the per-task table and the baseline check`);
+      assert.ok(report.runs.every((r) => r.graders.filter((g) => g.kind === "declared").length === 2), `${file}: the two calibrated #49 judge graders ran per unit`);
+      assert.deepEqual(report.fingerprint.graders?.map((g) => [g.metric, g.judgeModel]), [
+        ["instrument:inst.judgment.emergent-consequential.v1/consequential", "openai/gpt-5.4-mini"],
+        ["instrument:inst.judgment.replan-attributable.v1/attributable", "openai/gpt-5.4-mini"],
+      ], `${file}: the fingerprint names both #49 instrument graders and their judgeModel`);
+    }
   }
 });
 
@@ -563,7 +573,7 @@ test("a probe (#200) reruns one arm beside the same arm with one advice file rep
   const other = { ...committed, fingerprint: { ...committed.fingerprint, suite: { file: "evals/drift.json", sha256: "0".repeat(64) } } };
   await assert.rejects(runProbe(gitExec, { ...base, baseline: { file: "evals/reports/x.json", bytes: JSON.stringify(other) } }), /the probe must run under the suite its baseline ran under: evals\/reports\/x\.json names evals\/drift\.json at 000000000000…, and evals\/drift\.json is now [0-9a-f]{12}…\. A harness-edit and a change to the suite it is probed under are not one change/);
   await assert.rejects(runProbe(gitExec, { ...base, baseline: { file: "evals/reports/drift-scripted-reference.json", bytes }, baselineArm: "model-tier" }), /has no arm "model-tier"; the probe reruns an arm the baseline ran/);
-  await assert.rejects(runProbe(gitExec, { ...base, baseline: { file: "evals/reports/drift-scripted-reference.json", bytes }, metric: "workload:portfolio/turnover" }), /the prediction stakes "workload:portfolio\/turnover", which suite drift v4 does not pre-register/);
+  await assert.rejects(runProbe(gitExec, { ...base, baseline: { file: "evals/reports/drift-scripted-reference.json", bytes }, metric: "workload:portfolio/turnover" }), /the prediction stakes "workload:portfolio\/turnover", which suite drift v5 does not pre-register/);
 
   // One repetition of the first two tasks, kept, so the instances can be compared file for file.
   const short = { ...suite, tasks: suite.tasks.slice(0, 2), repetitions: 1 };

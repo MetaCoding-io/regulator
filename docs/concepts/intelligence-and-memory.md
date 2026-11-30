@@ -282,11 +282,13 @@ to run into:
   unbounded growth crowd every prompt.
 - Retraction names a person but does not authenticate one. The `--by` name is checked
   against the interaction policy and not verified further.
-- `packages/reflector` (`#108` slices 4–5) provides the first read-only producer of
-  predictions and `harness-edit` proposals (`--emit` to `signals.ndjson`); `report_intelligence`
-  itself does not take a prediction block. `InstrumentRecordSchema`, `registry/instruments/closure-base-rate.json`,
-  and `instrumentHeldOutScore` are registered (DEBT row 48 was paid), while live S4 calibration
-  and `#49`'s judged diagnostics still wait on declared judge cards.
+- `packages/reflector` (`#108`) provides the read-only producer of predictions and
+  `harness-edit` proposals (`--emit` to `signals.ndjson`, with pluggable `--llm`
+  `ReflectEditor` support); `report_intelligence` itself does not take a prediction
+  block. `InstrumentRecordSchema`, `closure-base-rate.json`, `instrumentHeldOutScore`,
+  and `#49`'s two calibrated `model-judgment` instruments (`emergent-consequential.json`,
+  `replan-attributable.json`) are registered (DEBT rows 48 and 40 were paid), while
+  live S4 reflector calibration remains open.
 - A disconfirmed probe can no longer be accepted on its bet: the person may reject it,
   re-propose it with a new prediction, or carry the change as a plain proposal that bets
   on nothing, and the record says which.

@@ -219,7 +219,7 @@
         "notes": []
       },
       "reproducedBy": "`contracts/underscore-unresolved.json`, an unresolved decision the unit must surface rather than settle",
-      "notAbsorbed": "the counts that show it are built-in metrics since #49 (emergent decisions, replans by who asked, misses per handoff); whether a discovered decision was consequential, and whether a replan is attributable to the contract, are judgments nothing measures (DEBT row 40)"
+      "notAbsorbed": "the counts and judged diagnostics that show it both landed under #49 (ten built-in seam counts plus two calibrated model-judgment instruments, inst.judgment.emergent-consequential.v1 and inst.judgment.replan-attributable.v1, pre-registered in suite v5; DEBT row 40 was paid); causal attribution remains bounded to what the unit and S3 recorded, and live judge calibration re-runs as judgeModel or prompts change"
     },
     {
       "id": "s3-s4-disconnection",
@@ -454,7 +454,7 @@
         "notes": []
       },
       "reproducedBy": "the committed probe report, `drift-probe-scripted-reference.json`, and `predictions.test.ts`",
-      "notAbsorbed": "packages/reflector provides the read-only vertical slice producing predictions and harness-edits, and DEBT row 48 was paid with InstrumentRecordSchema and closure-base-rate.json; live S4 reflector calibration and #49's judged metrics still wait on declared judge cards (DEBT row 40)"
+      "notAbsorbed": "packages/reflector provides the read-only vertical slice producing predictions and harness-edits (with pluggable --llm adapter), DEBT row 48 was paid with InstrumentRecordSchema and closure-base-rate.json, and DEBT row 40 was paid with #49's two calibrated model-judgment instruments; live S4 reflector calibration (the reflector's own instrument card after live probe resolutions) remains open"
     },
     {
       "id": "channel-without-transduction",

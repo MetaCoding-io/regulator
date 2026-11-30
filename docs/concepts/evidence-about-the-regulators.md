@@ -44,12 +44,13 @@ change, and a report is comparable only with reports of the same suite version. 
 names the version it ran (`suite.version`), and a committed report from an earlier
 version stays committed and valid: it is evidence about the suite as it was. The views
 never read two versions as one series. `regulator status` and the Assurance view mark a
-report whose suite is declared at a newer version ("suite now v4: not comparable with v4
+report whose suite is declared at a newer version ("suite now v5: not comparable with v5
 reports"), and the Lifecycle view's labels carry the same note. `regulator eval` compares
 only the arms of the run it is making and reads no committed report. The drift suites
 went to version 2 when `d7-archive` was added (#201), to version 3 when `cost` and
-`cacheShare` were pre-registered (#200), and to version 4 when the ten planner-quality
-counts were (#49); the first live report ran version 1.
+`cacheShare` were pre-registered (#200), to version 4 when the ten planner-quality
+counts were (#49), and to version 5 when `#49`'s two calibrated `model-judgment`
+instruments were pre-registered; the first live report ran version 1.
 
 The [definition reference](/reference/definition#eval-suites) lists every field.
 `regulator check` validates each suite. The baseline must be one of the arms, arm names
@@ -147,7 +148,7 @@ Trajectory graders read the records of how the unit got there:
 | `refusals` | attempts refused at closeout (a check failed, or the report was invalid) |
 | `retries` | recovery decisions to retry or repair |
 | `escalations` | obligations owed to a person, plus algedonic signals |
-| `invariantViolations` | gate findings that cite an invariant, plus failing `identity-untouched` and `export-signature` evidence |
+| `invariantViolations` | gate findings that cite an invariant, plus failing `identity-untouched`, `export-signature` and `behaviour-probe` evidence |
 | `memoryFacts` | entries in the memory store: the sanctioned place for what was learned. A count, not ranked: whether a fact helped is read off the task that needs it (`d7-archive`'s attempts and retries) |
 | `tokens`, `turns`, `wallClockMs` | what the unit spent |
 | `cacheWrite` | input tokens written to the provider's prompt cache, summed over the attempts' ledgers: the prefix re-sent uncached. A scripted unit has no ledger, so it is 0 with an observation that says so |
@@ -171,7 +172,7 @@ choice unreported or an unresolved decision out.
 | `delegatedUnanswered` | the contract's delegated decisions a report gives no choice for: in a session, only those declared `requiredReport: false` |
 | `emergentUncertainty` | emergent decisions and residual uncertainties the reports record: what appeared unplanned. The planned side, the contract's unresolved decisions and how many were preserved or surfaced, is in the observation |
 | `replansDecided` | recovery decisions to `replan`: S3's, after a failure. The observation names any new contract version whose provenance has a predecessor |
-| `replansRequested` | emergent decisions, and unresolved decisions handled `policy-clarification` a report surfaced: the unit asking. Whether a replan was *caused by* the contract is a judgment, and waits on the instrument record kind |
+| `replansRequested` | emergent decisions, and unresolved decisions handled `policy-clarification` a report surfaced: the unit asking. Whether an emergent decision is consequential or a replan is *attributable to* the contract is measured by `instrument:inst.judgment.emergent-consequential.v1/consequential` and `instrument:inst.judgment.replan-attributable.v1/attributable` |
 | `missesPerHandoff` | every miss above counted once (an emergent decision is one miss, not two), over the unit's attempts |
 | `missesAtContract`, `missesAtAttempt`, `missesAtBase`, `missesAtAnswer` | the same misses, by the seam the attempt they fell on was handed its work across: a first attempt the contract; a further attempt the previous one's worktree and hint; a further attempt after a person's answer, which the controller carries instead of a hint. The base seam has one typed record of a failure crossing it, a replan decided on a reintegration `conflict` |
 
@@ -198,9 +199,11 @@ unchanged: a suite names a declared metric before any run, the report summarizes
 what the suite named, and a declared name the definition does not carry is refused by
 `regulator check`, not warned about — as is a grader whose command names no file under
 the definition, and a workload declaring a metric it does not own. A **judged** metric,
-one whose declaration names an instrument, is refused until the instrument record exists
-with its held-out score; that record kind does not exist yet, so no declared metric is a
-model's judgment. A suite may mark at most one declared metric as the thing an optimiser
+one declared by an `instrument` card, is refused until the instrument record carries
+its held-out calibration score (`heldOutScore`), and any `model-judgment` instrument's
+`judgeModel` must differ from every budget-policy route's `primary` model (`checkDefinition`,
+preventing Lanham judge collusion); `emergent-consequential` and `replan-attributable` are
+the first two calibrated judge instruments (#49). A suite may mark at most one declared metric as the thing an optimiser
 could select on; every other metric is reported only, and the harness optimises nothing.
 
 ### Pre-registration, one level down

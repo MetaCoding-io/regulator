@@ -139,7 +139,7 @@ export function contractForArm(contract: WorkContract, arm: EvalArm): WorkContra
   const classes = new Set(names.flatMap((c) => PRODUCES[c] ?? []));
   return {
     ...contract,
-    expectedEvidence: contract.expectedEvidence.filter((e) => e.class === "file" || (e.check ? names.includes(e.check.kind) : classes.has(e.class) || !["test", "command", "runtime"].includes(e.class))),
+    expectedEvidence: contract.expectedEvidence.filter((e) => e.class === "file" || (e.check ? names.includes(e.check.kind) || (e.check.kind === "behaviour-probe" && names.includes("export-signature")) : classes.has(e.class) || !["test", "command", "runtime"].includes(e.class))),
   };
 }
 
