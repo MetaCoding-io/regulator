@@ -3,7 +3,7 @@
 - **Status:** open; filed as [#150](https://github.com/MetaCoding-io/regulator/issues/150) under
   [#61](https://github.com/MetaCoding-io/regulator/issues/61). Written as a table-of-contents
   assessment in the shape the [open questions backlog](2026-09-25-open-questions.md#6-backlog--smaller-things-to-think-about)
-  used for the Manning books (the 2026-10-24 row); eight of the course's sixteen lessons are still
+  used for the Manning books (the 2026-10-24 row); three of the course's fifteen lessons (it was sixteen; see the 2026-12-01 section) are still
   to come (§8 and the dated sections before it), and each release is read and appended here.
 - **Sources:** the course, <https://wordalisation.com/courses/agentic-ai-for-statistics-and-data-science/overview/>
   (David Sumpter, Uppsala University, CC BY 4.0, free); its companion
@@ -360,6 +360,97 @@ wording is the test's message.
 Net effect: one check added to §3's list of the workload's own checks and one refusal to §5;
 nothing in §4 changes; the verdict in §1 stands. Lesson 2.3 "Matt Pocock's Skills" and the
 `FRAMEWORK` mechanism are the two things still to read against the accept-path split.
+
+## 2026-12-01 — Lessons 2.1 to 2.4, and a restructured Part 2
+
+Read on the fifth scheduled check. Part 2 was rebuilt between checks: the four old slugs now
+return 404, the football framework lesson is gone, and the sidebar lists fifteen lessons, not
+sixteen. The new Part 2 is 2.1 Context, 2.2 Skills, 2.3 A dream within a dream, 2.4 Adapting
+your own framework, then 2.5 to 2.7 as before, which are still placeholders a day past their
+30 November date. The template's one commit since 18 November (`c5fbb41`, 24 November) touches
+only the README; the contract is unchanged. Lesson 2.4 introduces a second repository,
+<https://github.com/Vivid-Insights/socioeconomic-dynamical-systems>, whose `instructions.md`
+is the framework that lesson builds; it has not been read for this note.
+
+**2.1 Context** is the course's account of the context window as finite working memory,
+measured in tokens, with compaction named as the thing that loses information, which is the
+failure `contract-preserving-compaction` absorbs. Three mechanisms appear from the user's
+side: the dataset of 117,729 rows never enters the context, only the printed output of scripts
+run on the machine does (tools by effect and the `command` runner); a skill is one line in the
+context until its line matches the task (the advice rendered under a budget); and a sub-agent
+starts empty and returns a short summary, with the stated cost that "the user cannot see what
+the sub-agent skipped". That last is the self-report row of `docs/PATHOLOGIES.md` arrived at
+from the delegation side, and the reason S3* evidence is host-run rather than read from a
+report. The author's rule is to keep the context "fresh and as relevant as possible" by varying
+it per step, which the course's instruction file does by hand and the contract rendered every
+turn does by type.
+
+**2.2 Skills** is the richest lesson of the four for this note. A skill is a Markdown file
+whose description is "loaded into the agent's context at the start of every session" and whose
+body is loaded only when the job comes up. The lesson then draws the distinction the whole
+course rests on: a rule in the always-loaded instruction file costs "context load" on every
+turn, while anything behind a pointer costs "cognitive load", paid by the person who must
+remember the pointer exists, and the author treats the second as the price of human agency
+rather than a cost to minimise. That is §3 item 1 (friction as the product) stated as a
+context-architecture principle, and it is the one place the course argues the design rather
+than asserting it. Three further points land directly. A growing instruction file is attended
+to unevenly, which the lesson calls a "quieter failure" than any single missing rule: regulator
+met this failure as the identity seed over its context budget (DEBT row 25,
+[#91](https://github.com/MetaCoding-io/regulator/issues/91)) and typed the budget as
+`identity.maxChars`; the course's remedy, sharpen the description before fattening the file,
+is the untyped version. From Pocock's `retro` skill: if a mechanical check could have caught a
+mistake, build a test or linter rather than a prose rule, because a prose rule "costs attention
+on every run", and delete instructions that never changed behaviour. That is the mechanism
+hierarchy of `AGENTS.md` and the `ablation` and `retirement` fields on every registry record
+with `regulator review --due`, both as advice. And Pocock's `grilling` skill, an interview
+before the work in which the agent maps the plan as a tree of decisions, asks numbered
+questions with recommended answers, looks up the facts itself, leaves the decisions to the
+person, and does not act until the tree is visited and the person confirms, is the work
+contract's fixed, delegated and unresolved split as a prompt; `regulator contract check`
+saying `dispatchable` is the typed version of "the tree is fully visited". Article candidate for
+§6: grilling as the untyped contract, and the two loads as the two sides of the attention
+budget.
+
+**2.3 A dream within a dream** is a short argument that working with an agent means working on
+the problem and on the way you work on the problem at once, drawn as four nested levels: the
+problem; how the agent helps; how the framework is organised (which instruction files exist,
+what each is for, which rules can be dropped); and how you see the field, "an argument about
+what the work is for". Read against the control plane these are the unit, the advice, the
+definition and the identity, with the author's pruning of rules "that were never going to
+fire" as the retirement review at the third level and the article at the fourth as the S5
+artifact. It is the VSM recursion in the author's own words and a figure candidate for the
+course lesson on levels, with the one caveat that the course's levels are the person's
+attention and regulator's are the system's authority, which coincide here because the person is
+the whole of S3 to S5 in the course's arrangement.
+
+**2.4 Adapting your own framework** is the worked build of a second framework, a method for
+fitting dynamical systems to yearly change in democracy and GDP per capita, and it yields three
+things. First, the method: start by replicating a result you already know, because a known
+result "lets you check whether the framework is working", and expect "three or four passes"
+before a framework is one you would hand to someone else. That is the drift suite's argument
+(a scripted unit with a known outcome is how you learn whether the regulators work) made from
+the author's side, and it is the honest half of the course: the out-of-sample test of the
+replicated model, refitted on V-Dem and run forward from 2006, did no better than assuming
+every country changes by the average amount, with democracy falling in two-thirds of the
+countries it predicted a rise for. Second, the instruction cycle, drawn as four boxes: solving
+the problem; the agent could help, which yields a rule; the framework could be better organised,
+which decides where rules live and what becomes a skill; your view of the field changes, which
+is written as an article that becomes context for the next project. This is the reflector of
+the [Harness² note](2026-10-18-harness2-recursive-harnessing.md) §7 with the article as its
+output, run by hand, and it confirms the 2026-11-17 section's article candidate. Third, the
+shape of the second framework: the model and selection method fixed, the data, questions and
+discussion varying, and the agent producing an eight-item proposal the person agrees or
+changes before anything runs. That is a workload definition fixed with contracts varying, and
+the proposal is the one place the course has the agent write what regulator has S3 write; the
+person's agreement is the accept. The example rule "FRAMEWORK LogGDP should have units", from
+an axis the author could not read in money, is the units column of the data summary (§3)
+arriving as a rule.
+
+Net effect: §3 gains three confirmations with the author's wording (compaction, the two loads,
+retirement); §6 gains the grilling-as-contract article and a figure candidate from 2.3; the
+2026-11-17 reflector article is confirmed by 2.4; nothing in §4 or §5 changes; the verdict in
+§1 stands. Still to read: 2.5 to 2.7, and the second repository's `instructions.md` as a
+second framework built from the first.
 
 ## 8. Next step
 
