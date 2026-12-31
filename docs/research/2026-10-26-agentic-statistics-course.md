@@ -452,6 +452,95 @@ retirement); §6 gains the grilling-as-contract article and a figure candidate f
 §1 stands. Still to read: 2.5 to 2.7, and the second repository's `instructions.md` as a
 second framework built from the first.
 
+## 2026-12-31 — The contract's December rewrite
+
+A check run by hand on 31 December. No lesson was released: 2.5 is still a heading with no
+body, 2.7 "Critical thinking about our approach" and 2.8 "Fully automated research?" are
+placeholders dated 11 January 2027, and the ethics lesson (the old 2.6) has been dropped from
+the sidebar. What changed is the template. Between 10 and 30 December the contract moved by
+87 lines added and 9 removed, in twenty-five commits, and the repository gained a file,
+`Framework Changes from Student Feedback.md`, that records each change with its date, commit,
+what and why, after the author reviewed the twenty-three final reports of the course's first
+cohort. One rule ("answer the why for every decision, grounded in evidence", 10 December) was
+added and reverted three days later: the reject path of the course's rule-making, seen once.
+
+Five things in the rewrite bear on the mapping, in order of weight.
+
+**A ninth step, Review, which is an audit unit written as a prompt.** Export moves to step 9
+and step 8 becomes a review of the finished report "as a reader who did not do the analysis
+would give it". Its four disciplines are the audit row of §3 in the author's words. "The
+checklist below is for looking; the review raises only what matters most": one labelled main
+point and at most two or three more. "Judge the report on its own terms, never against
+others": no ranking, no relative praise, the samples pointed to as technique and never as a
+standard. "Ask where you have inferred": a point that rests on the reviewer's reading is put as
+a question. "Raise only what you can stand behind": no number the reviewer has not computed or
+read, no figure described that could not be viewed, every claim checked against the report
+before it is made. And "produce the review and stop": the agent does not edit the report and
+does not offer to, because "revising their own report after reading a review is the user's
+part of the work". That is `report_audit_finding` under a read-only profile, findings that cite
+what they read, S3* that never repairs, and the person's disposition, all as instruction text.
+The 2026-11-10 section's observation that the audit path had no memory of a disposition is
+untouched; the rewrite addresses what the review says, not what it remembers.
+
+**A cold-reader test, which is an independent judge with an empty context.** Step 7 now gives
+the abstract, the introduction and the conclusion each "on its own to a fresh agent with no
+other context" and asks what was found, what the question is, and what we now know, then shows
+the person the answers beside what the report intends. This is the first place the course uses
+a second agent as a check, and the discipline it chooses is the one the
+[books note](2026-10-25-agent-engineering-books.md) §4 item 1 argued for the judge's *model*:
+the judge must not share the unit's blind spots. Here the leakage refused is context rather
+than model, and the two belong together in [#49](https://github.com/MetaCoding-io/regulator/issues/49)'s
+instrument record: a judge instrument names its model and declares that its context is the
+artifact alone. Worth a line there.
+
+**"Agreement is not understanding."** Step 4 now draws each test before running it, "from
+simulated or schematic data, never from the relationship in the real data, so it does not
+become a look at the answer", then asks the person to say in their own words what the test
+estimates, what it assumes and what a result either way would mean, and runs it "only once
+their explanation is right", recording the check in the log. This is the §6 article from
+lesson 1.5 (what a consent question must carry so that answering it is the learning) turned
+into a rule, and it exposes a gap the mapping had not named: regulator's consent is a
+disposition, and the pause gate treats any answer as the answer. The course's consent is a
+restatement judged correct by the unit, which is a level-4 judgment sitting on top of a
+level-3 interaction, and the only record of it is a log row the unit writes. There is no
+mechanism for "the person understood"; there is one for "the person answered". Backlog
+candidate: an interaction kind whose answer is a text the unit grades before the gate lifts,
+with the grade an audit-visible record, so a consent given without understanding is at least
+distinguishable from one given with it.
+
+**Pre-registered quantities, named.** Four new step-4 rules fix things before the data are
+seen: the unit of replication, "how large an effect matters" with a reason, which analyst
+choices (bins, thresholds, cut-offs) "were made before the data were seen", and one model on
+all the data rather than several on parts. Each is a fixed decision in the contract citing the
+person, and the third is the 1.6 threshold sweep generalised: "if moving one changes the
+result, prefer a method that lets the data decide". The §4 metric candidate from 2026-11-03,
+the conclusion holding across a sweep, now has the contract's own wording behind it.
+
+**Two mechanical checks on the writing, and a section the person writes.** The abstract is "at
+most 150 words and at most three numbers"; the background is "at most two paragraphs" before
+the question; the discussion ends with one plain sentence per question. Word and numeral
+counts on a named section are level-2 checks over the tree and join the workload's suite
+beside the traceability check; a tenth drifting behaviour for §5 is an abstract over its budget.
+And before any drafting of the abstract or conclusion, the person writes "five or six
+sentences written as if emailing a colleague" and the agent builds from them without drafting
+them: a section under the person's writable prefix, checked by the unit and never written by
+it, which §3's "the person's text is checked, errors reported, never corrected" already
+covers, now with a section whose first draft is the person's by rule.
+
+Two smaller records. The change log itself has the shape of a registry record (what was
+changed, why, where) kept by hand for advice, which is the course arriving at "every regulator
+has a registry record" for its rules; and its background section notes that several of the
+faults the students' reports shared "were also present in the happiness sample report, which
+the instructions pointed students to as the model", so the second sample and the shape-not-
+content comparison rule were earned by the sample itself drifting. The fixture's samples are
+advice, and advice drifts.
+
+Net effect: §3 gains the review step and the cold-reader test as confirmations with the
+author's wording, and two level-2 writing checks for the suite; §4 is unchanged; §5 gains a
+tenth refusal; §6 gains the judged-consent article and a backlog candidate for the interaction
+kind; #49 gains a line on context leakage. The verdict in §1 stands. Still to read: 2.5, 2.7,
+2.8, and the second repository's `instructions.md`.
+
 ## 8. Next step
 
 Read 1.1–1.3, research-course 5–6 and the template's `instructions.md` (about two hours).
